@@ -50,15 +50,33 @@ const LOOK_HOTSPOTS: OutfitHotspot[] = [
   {
     id: 'hs-4',
     number: '04',
-    productSlug: 'espresso-leather-crossbody-kit',
-    slotLabel: 'Bag, Cap & Belt',
-    styleNote: 'Pebbled leather crossbody, structured cap, and matte belt finish the look.',
-    top: '48%',
-    left: '68%',
+    productSlug: 'sandstone-structured-twill-cap',
+    slotLabel: 'Cap',
+    styleNote: 'Six-panel sandstone twill cap adds a subtle tonal crown to the look.',
+    top: '19%',
+    left: '74%',
   },
   {
     id: 'hs-5',
     number: '05',
+    productSlug: 'espresso-leather-crossbody-kit',
+    slotLabel: 'Crossbody Bag',
+    styleNote: 'Structured espresso pebbled leather crossbody with brushed gunmetal hardware.',
+    top: '48%',
+    left: '68%',
+  },
+  {
+    id: 'hs-6',
+    number: '06',
+    productSlug: 'matte-espresso-leather-belt',
+    slotLabel: 'Belt',
+    styleNote: '30mm full-grain matte leather dress belt ties the trousers and bag together.',
+    top: '50%',
+    left: '87%',
+  },
+  {
+    id: 'hs-7',
+    number: '07',
     productSlug: 'porcelain-low-top-leather-sneakers',
     slotLabel: 'Sneakers',
     styleNote: 'Full-grain porcelain leather low-tops with tonal gum cupsoles.',
@@ -152,7 +170,7 @@ export function ShopTheLookSection() {
         <div className="hidden flex-col justify-between lg:col-span-6 lg:flex">
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-ink-muted">
-              Pieces in This Look ({activeItem.number} / 0{resolvedHotspots.length})
+              Pieces in This Look ({activeItem.number} / {String(resolvedHotspots.length).padStart(2, '0')})
             </p>
 
             <div className="mt-3 flex flex-wrap gap-1.5">

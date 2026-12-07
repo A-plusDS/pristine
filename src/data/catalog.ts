@@ -513,14 +513,14 @@ export const INITIAL_PRODUCTS: AdminProduct[] = [
   {
     id: 'prod-09',
     slug: 'espresso-leather-crossbody-kit',
-    title: 'Espresso Pebbled Leather Crossbody & Belt',
+    title: 'Espresso Pebbled Leather Crossbody Bag',
     brandId: 'brand-hermes',
     categorySlug: 'accessories',
     subCategory: 'Bags',
     collections: ['featured', 'best-sellers'],
     tags: ['Bestseller', 'Leather', 'Accessories'],
     description:
-      'Minimal structured crossbody in espresso pebbled leather with brushed gunmetal hardware, paired with a clean daily dress belt.',
+      'Minimal structured crossbody in espresso pebbled leather with brushed gunmetal hardware and an adjustable strap for clean everyday carry.',
     detailsMaterial: 'Full-grain pebbled cowhide · Microsuede interior · Adjustable strap',
     careInstructions: 'Store in cotton dust bag away from direct moisture.',
     basePrice: 42000,
@@ -528,7 +528,7 @@ export const INITIAL_PRODUCTS: AdminProduct[] = [
     isPublished: true,
     isFeatured: false,
     images: [
-      { id: 'img-09a', url: '/images/prod-accessories-flatlay.jpg', alt: 'Espresso leather crossbody, neutral cap and matte leather belt flat-lay', colorName: 'Espresso', isPrimary: true },
+      { id: 'img-09a', url: '/images/prod-accessories-flatlay.jpg', alt: 'Espresso Pebbled Leather Crossbody Bag', colorName: 'Espresso', isPrimary: true },
     ],
     variants: [
       { id: 'v-09-os-e', sku: 'PRF-ACC-ESP-OS', size: 'One Size', colorName: 'Espresso', colorHex: '#4A3428', stockQuantity: 7, lowStockThreshold: 3, isActive: true },
@@ -622,6 +622,59 @@ export const INITIAL_PRODUCTS: AdminProduct[] = [
       { id: 'v-12-xl', sku: 'PRF-HDY-STN-XL', size: 'XL', colorName: 'Warm Stone', colorHex: '#C8BFAF', stockQuantity: 1, lowStockThreshold: 3, isActive: true },
     ],
     createdAt: '2026-11-16T10:00:00Z',
+  },
+  {
+    id: 'prod-13',
+    slug: 'sandstone-structured-twill-cap',
+    title: 'Sandstone Structured Twill Cap',
+    brandId: 'brand-urban-polo',
+    categorySlug: 'accessories',
+    subCategory: 'Caps',
+    collections: ['new-arrivals', 'featured'],
+    tags: ['New Arrival', 'Accessories', 'Casual'],
+    description:
+      'Clean six-panel brushed cotton-twill cap with tonal stitching and an adjustable rear strap for effortless daytime styling.',
+    detailsMaterial: '100% Brushed Cotton Twill · Pre-curved visor · Tonal brass buckle',
+    careInstructions: 'Spot clean gently with damp cloth. Air dry.',
+    basePrice: 14500,
+    isPriceVisible: true,
+    isPublished: true,
+    isFeatured: false,
+    images: [
+      { id: 'img-13a', url: '/images/prod-accessories-flatlay.jpg', alt: 'Sandstone Structured Twill Cap', colorName: 'Sandstone', isPrimary: true },
+    ],
+    variants: [
+      { id: 'v-13-os-s', sku: 'PRF-CAP-SND-OS', size: 'One Size', colorName: 'Sandstone', colorHex: '#D2C7B8', stockQuantity: 8, lowStockThreshold: 3, isActive: true },
+      { id: 'v-13-os-c', sku: 'PRF-CAP-CHR-OS', size: 'One Size', colorName: 'Charcoal', colorHex: '#1E1E1E', stockQuantity: 5, lowStockThreshold: 3, isActive: true },
+    ],
+    createdAt: '2026-11-26T09:00:00Z',
+  },
+  {
+    id: 'prod-14',
+    slug: 'matte-espresso-leather-belt',
+    title: 'Matte Espresso Leather Dress Belt',
+    brandId: 'brand-hugo-boss',
+    categorySlug: 'accessories',
+    subCategory: 'Belts',
+    collections: ['best-sellers', 'featured'],
+    tags: ['Bestseller', 'Leather', 'Accessories'],
+    description:
+      'Supple full-grain leather dress belt finished with a brushed gunmetal pin buckle — tailored for pleated trousers and smart denim.',
+    detailsMaterial: '100% Full-Grain Calfskin Leather · 30mm width · Brushed gunmetal buckle',
+    careInstructions: 'Wipe with dry cloth and condition periodically.',
+    basePrice: 22000,
+    isPriceVisible: true,
+    isPublished: true,
+    isFeatured: false,
+    images: [
+      { id: 'img-14a', url: '/images/prod-accessories-flatlay.jpg', alt: 'Matte Espresso Leather Dress Belt', colorName: 'Espresso', isPrimary: true },
+    ],
+    variants: [
+      { id: 'v-14-32', sku: 'PRF-BLT-ESP-32', size: '32', colorName: 'Espresso', colorHex: '#2B231E', stockQuantity: 6, lowStockThreshold: 3, isActive: true },
+      { id: 'v-14-34', sku: 'PRF-BLT-ESP-34', size: '34', colorName: 'Espresso', colorHex: '#2B231E', stockQuantity: 7, lowStockThreshold: 3, isActive: true },
+      { id: 'v-14-36', sku: 'PRF-BLT-ESP-36', size: '36', colorName: 'Espresso', colorHex: '#2B231E', stockQuantity: 4, lowStockThreshold: 3, isActive: true },
+    ],
+    createdAt: '2026-11-26T09:30:00Z',
   },
 ];
 

@@ -1,0 +1,69 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { mapPrismaOrder } from '@/lib/catalog-service';
+import { sendOrderAlerts } from '@/lib/email';
+import { isPaystackConfigured, verifyPaystackTransaction } from '@/lib/paystack';
+import { isDatabaseConfigured, prisma } from '@/lib/prisma';
+
+export async function GET(request: NextRequest) {
+  const reference = request.nextUrl.searchParams.get('reference')?.trim();
+  if (!reference) {
+    return NextResponse.json({ error: 'Transaction reference is required' }, { status: 400 });
+  }
+
+  if (!isDatabaseConfigured() || !isPaystackConfigured()) {
+    return NextResponse.json({ error: 'Paystack verification not configured' }, { status: 503 });
+  }
+
+  try {
+    const verification = await verifyPaystackTransaction(reference);
+    if (!verification.verified) {
+      return NextResponse.json({ ok: false, status: verification.status });
+    }
+
+    const settledOrder = await prisma.$transaction(async (tx) => {
+      const payment = await tx.payment.findUnique({
+        where: { transactionReference: reference },
+        include: { order: { include: { items: true } } },
+      });
+
+      if (!payment) return null;
+      if (payment.status === 'COMPLETED') {
+        return mapPrismaOrder(payment.order);
+      }
+
+      if (verification.amountNaira < Math.round(payment.amount.toNumber())) {
+        return null;
+      }
+
+      await tx.payment.update({
+        where: { id: payment.id },
+        data: {
+          status: 'COMPLETED',
+          paidAt: new Date(),
+          gatewayResponse: verification.raw as object,
+        },
+      });
+
+      const updatedOrder = await tx.order.update({
+        where: { id: payment.orderId },
+        data: {
+          orderStatus: 'CONFIRMED',
+          paymentStatus: 'COMPLETED',
+          holdExpiresAt: null,
+        },
+        include: { items: true },
+      });
+
+      return mapPrismaOrder(updatedOrder);
+    });
+
+    if (settledOrder) {
+      sendOrderAlerts(settledOrder).catch(() => {});
+    }
+
+    return NextResponse.json({ ok: Boolean(settledOrder), order: settledOrder });
+  } catch (err) {
+    console.error('[Paystack Verify] Error:', err);
+    return NextResponse.json({ error: 'Verification failed' }, { status: 500 });
+  }
+}

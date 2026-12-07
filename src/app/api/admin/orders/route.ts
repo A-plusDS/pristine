@@ -1,0 +1,118 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+import { requireAdmin } from '@/lib/auth';
+import { mapPrismaOrder } from '@/lib/catalog-service';
+import { sendOrderAlerts } from '@/lib/email';
+import { prisma } from '@/lib/prisma';
+
+const orderPatchSchema = z.object({
+  id: z.string().uuid(),
+  action: z.enum(['updateStatus', 'confirmWhatsAppPaid']),
+  orderStatus: z
+    .enum([
+      'PENDING',
+      'CONFIRMED',
+      'PROCESSING',
+      'READY_FOR_PICKUP',
+      'SHIPPED',
+      'DELIVERED',
+      'CANCELLED',
+      'REFUNDED',
+    ])
+    .optional(),
+  paymentStatus: z
+    .enum(['UNPAID', 'PENDING', 'COMPLETED', 'FAILED', 'REFUNDED'])
+    .optional(),
+});
+
+export async function PATCH(request: NextRequest) {
+  const auth = await requireAdmin();
+  if (!auth.ok) return auth.response;
+
+  try {
+    const body = await request.json();
+    const parsed = orderPatchSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ ok: false, error: 'Invalid order update payload.' }, { status: 400 });
+    }
+
+    const { id, action, orderStatus, paymentStatus } = parsed.data;
+
+    if (action === 'confirmWhatsAppPaid') {
+      const updated = await prisma.$transaction(async (tx) => {
+        const order = await tx.order.findUnique({
+          where: { id },
+          include: { items: true },
+        });
+        if (!order) throw new Error('NOT_FOUND');
+
+        if (order.paymentStatus !== 'COMPLETED') {
+          for (const item of order.items) {
+            const variant = await tx.productVariant.findUnique({ where: { id: item.variantId } });
+            if (!variant) continue;
+            const nextStock = Math.max(0, variant.stockQuantity - item.quantity);
+            await tx.productVariant.update({
+              where: { id: item.variantId },
+              data: { stockQuantity: nextStock },
+            });
+            await tx.inventoryLog.create({
+              data: {
+                variantId: item.variantId,
+                changeType: 'ORDER_PURCHASE',
+                quantityChanged: -item.quantity,
+                balanceAfter: nextStock,
+                referenceOrderId: order.id,
+                createdBy: auth.session.userId,
+              },
+            });
+          }
+
+          await tx.payment.create({
+            data: {
+              orderId: order.id,
+              transactionReference: `${order.orderNumber}-STAFF-${Date.now()}`,
+              gateway: order.paymentMethod,
+              amount: order.totalAmount,
+              currency: 'NGN',
+              status: 'COMPLETED',
+              paidAt: new Date(),
+            },
+          });
+        }
+
+        return tx.order.update({
+          where: { id },
+          data: {
+            orderStatus: 'CONFIRMED',
+            paymentStatus: 'COMPLETED',
+          },
+          include: { items: true },
+        });
+      });
+
+      const mapped = mapPrismaOrder(updated);
+      sendOrderAlerts(mapped).catch(() => {});
+      return NextResponse.json({ ok: true, order: mapped });
+    }
+
+    if (action === 'updateStatus' && orderStatus) {
+      const updated = await prisma.order.update({
+        where: { id },
+        data: {
+          orderStatus,
+          ...(paymentStatus ? { paymentStatus } : {}),
+        },
+        include: { items: true },
+      });
+      return NextResponse.json({ ok: true, order: mapPrismaOrder(updated) });
+    }
+
+    return NextResponse.json({ ok: false, error: 'Invalid order update.' }, { status: 400 });
+  } catch (err) {
+    if (err instanceof Error && err.message === 'NOT_FOUND') {
+      return NextResponse.json({ ok: false, error: 'Order not found.' }, { status: 404 });
+    }
+    console.error('[Admin Orders PATCH] Error:', err);
+    return NextResponse.json({ ok: false, error: 'Failed to update order.' }, { status: 500 });
+  }
+}

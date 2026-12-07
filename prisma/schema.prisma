@@ -1,0 +1,431 @@
+// =============================================================================
+// Pristine Fashion Closet — Production Prisma Schema (PostgreSQL / Supabase)
+// =============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum UserRole {
+  CUSTOMER
+  STAFF
+  SUPER_ADMIN
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PROCESSING
+  READY_FOR_PICKUP
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  REFUNDED
+}
+
+enum PaymentStatus {
+  UNPAID
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+}
+
+enum PaymentMethod {
+  PAYSTACK
+  FLUTTERWAVE
+  WHATSAPP_ASSISTED
+  BANK_TRANSFER
+  PAY_ON_PICKUP
+}
+
+enum FulfillmentType {
+  HOME_DELIVERY
+  STORE_PICKUP
+}
+
+enum DiscountType {
+  PERCENTAGE
+  FIXED_AMOUNT
+  FREE_SHIPPING
+}
+
+enum InventoryChangeType {
+  ORDER_PURCHASE
+  MANUAL_RESTOCK
+  RETURN_RESTOCK
+  DAMAGE_WRITE_OFF
+  RESERVATION_HOLD
+  HOLD_RELEASE
+}
+
+model User {
+  id             String         @id @default(uuid()) @db.Uuid
+  supabaseAuthId String?        @unique @map("supabase_auth_id")
+  firstName      String         @map("first_name") @db.VarChar(100)
+  lastName       String         @map("last_name") @db.VarChar(100)
+  email          String?        @unique @db.VarChar(255)
+  phone          String?        @unique @db.VarChar(40)
+  role           UserRole       @default(CUSTOMER)
+  isActive       Boolean        @default(true) @map("is_active")
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt      DateTime       @updatedAt @map("updated_at") @db.Timestamptz()
+
+  addresses     Address[]
+  carts         Cart[]
+  orders        Order[]
+  inventoryLogs InventoryLog[]
+
+  @@map("users")
+}
+
+model Address {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  recipientName  String   @map("recipient_name") @db.VarChar(200)
+  phone          String   @db.VarChar(40)
+  streetAddress  String   @map("street_address")
+  apartmentSuite String?  @map("apartment_suite") @db.VarChar(100)
+  city           String   @db.VarChar(100)
+  state          String   @db.VarChar(100)
+  country        String   @default("Nigeria") @db.VarChar(100)
+  isDefault      Boolean  @default(false) @map("is_default")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orders Order[]
+
+  @@map("addresses")
+}
+
+model Category {
+  id            String     @id @default(uuid()) @db.Uuid
+  name          String     @db.VarChar(100)
+  slug          String     @unique @db.VarChar(120)
+  description   String?
+  subCategories String[]   @default([]) @map("sub_categories")
+  sizeScale     String[]   @default([]) @map("size_scale")
+  imageUrl      String?    @map("image_url")
+  parentId      String?    @map("parent_id") @db.Uuid
+  displayOrder  Int        @default(0) @map("display_order")
+  isActive      Boolean    @default(true) @map("is_active")
+
+  parent   Category?  @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children Category[] @relation("CategoryHierarchy")
+  products Product[]
+
+  @@map("categories")
+}
+
+model Collection {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String   @db.VarChar(100)
+  slug        String   @unique @db.VarChar(120)
+  description String?
+  bannerUrl   String?  @map("banner_url")
+  isFeatured  Boolean  @default(false) @map("is_featured")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  products ProductCollectionMap[]
+
+  @@map("collections")
+}
+
+model Brand {
+  id             String   @id @default(uuid()) @db.Uuid
+  name           String   @db.VarChar(120)
+  normalizedName String   @unique @map("normalized_name") @db.VarChar(120)
+  slug           String   @unique @db.VarChar(140)
+  logoUrl        String?  @map("logo_url")
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz()
+
+  products Product[]
+
+  @@index([name])
+  @@map("brands")
+}
+
+model Product {
+  id               String   @id @default(uuid()) @db.Uuid
+  categoryId       String   @map("category_id") @db.Uuid
+  brandId          String   @map("brand_id") @db.Uuid
+  title            String   @db.VarChar(255)
+  slug             String   @unique @db.VarChar(280)
+  subCategory      String   @default("") @map("sub_category") @db.VarChar(120)
+  description      String
+  detailsMaterial  String   @default("") @map("details_material")
+  careInstructions String   @default("") @map("care_instructions")
+  tags             String[] @default([])
+  basePrice        Decimal  @map("base_price") @db.Decimal(12, 2)
+  salePrice        Decimal? @map("sale_price") @db.Decimal(12, 2)
+  isPriceVisible   Boolean  @default(true) @map("is_price_visible")
+  isPublished      Boolean  @default(false) @map("is_published")
+  isFeatured       Boolean  @default(false) @map("is_featured")
+  badge            String?  @db.VarChar(60)
+  hasDemoVideo     Boolean  @default(false) @map("has_demo_video")
+  videoCaption     String?  @map("video_caption")
+  videoUrl         String?  @map("video_url")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz()
+
+  category    Category               @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  brand       Brand                  @relation(fields: [brandId], references: [id], onDelete: Restrict)
+  collections ProductCollectionMap[]
+  variants    ProductVariant[]
+  images      ProductImage[]
+
+  @@index([categoryId])
+  @@index([brandId])
+  @@index([isPublished])
+  @@map("products")
+}
+
+model ProductCollectionMap {
+  productId    String @map("product_id") @db.Uuid
+  collectionId String @map("collection_id") @db.Uuid
+
+  product    Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  collection Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+
+  @@id([productId, collectionId])
+  @@map("product_collection_map")
+}
+
+model ProductVariant {
+  id                String   @id @default(uuid()) @db.Uuid
+  productId         String   @map("product_id") @db.Uuid
+  sku               String   @unique @db.VarChar(100)
+  barcode           String?  @db.VarChar(100)
+  size              String   @db.VarChar(50)
+  colorName         String   @map("color_name") @db.VarChar(80)
+  colorHex          String   @default("#1E1E1E") @map("color_hex") @db.VarChar(16)
+  priceOverride     Decimal? @map("price_override") @db.Decimal(12, 2)
+  stockQuantity     Int      @default(0) @map("stock_quantity")
+  lowStockThreshold Int      @default(3) @map("low_stock_threshold")
+  isActive          Boolean  @default(true) @map("is_active")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz()
+
+  product       Product        @relation(fields: [productId], references: [id], onDelete: Cascade)
+  images        ProductImage[]
+  cartItems     CartItem[]
+  orderItems    OrderItem[]
+  inventoryLogs InventoryLog[]
+
+  @@unique([productId, size, colorName], map: "unique_product_size_color")
+  @@index([productId])
+  @@map("product_variants")
+}
+
+model ProductImage {
+  id           String  @id @default(uuid()) @db.Uuid
+  productId    String  @map("product_id") @db.Uuid
+  variantId    String? @map("variant_id") @db.Uuid
+  imageUrl     String  @map("image_url")
+  altText      String? @map("alt_text") @db.VarChar(255)
+  colorName    String? @map("color_name") @db.VarChar(80)
+  displayOrder Int     @default(0) @map("display_order")
+  isPrimary    Boolean @default(false) @map("is_primary")
+
+  product Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variant ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+
+  @@index([productId])
+  @@map("product_images")
+}
+
+model StorePickupLocation {
+  id                 String  @id @default(uuid()) @db.Uuid
+  name               String  @db.VarChar(150)
+  streetAddress      String  @map("street_address")
+  city               String  @db.VarChar(100)
+  state              String  @db.VarChar(100)
+  phoneContact       String  @map("phone_contact") @db.VarChar(50)
+  operatingHours     String  @map("operating_hours")
+  pickupInstructions String  @default("") @map("pickup_instructions")
+  isActive           Boolean @default(true) @map("is_active")
+
+  orders Order[]
+
+  @@map("store_pickup_locations")
+}
+
+model Cart {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String?  @map("user_id") @db.Uuid
+  sessionId String?  @map("session_id") @db.VarChar(255)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz()
+
+  user  User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items CartItem[]
+
+  @@map("carts")
+}
+
+model CartItem {
+  id        String   @id @default(uuid()) @db.Uuid
+  cartId    String   @map("cart_id") @db.Uuid
+  variantId String   @map("variant_id") @db.Uuid
+  quantity  Int
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  cart    Cart           @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@unique([cartId, variantId], map: "unique_cart_variant")
+  @@map("cart_items")
+}
+
+model Coupon {
+  id            String       @id @default(uuid()) @db.Uuid
+  code          String       @unique @db.VarChar(50)
+  discountType  DiscountType @map("discount_type")
+  value         Decimal      @db.Decimal(12, 2)
+  minOrderValue Decimal      @default(0) @map("min_order_value") @db.Decimal(12, 2)
+  maxUses       Int?         @map("max_uses")
+  usesCount     Int          @default(0) @map("uses_count")
+  description   String       @default("")
+  startDate     DateTime?    @map("start_date") @db.Timestamptz()
+  endDate       DateTime?    @map("end_date") @db.Timestamptz()
+  isActive      Boolean      @default(true) @map("is_active")
+
+  orders Order[]
+
+  @@map("coupons")
+}
+
+model PromoBanner {
+  id        String   @id @default(uuid()) @db.Uuid
+  eyebrow   String   @db.VarChar(160)
+  headline  String   @db.VarChar(255)
+  subtext   String
+  ctaLabel  String   @map("cta_label") @db.VarChar(120)
+  ctaHref   String   @map("cta_href") @db.VarChar(255)
+  imageUrl  String   @map("image_url")
+  isActive  Boolean  @default(true) @map("is_active")
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz()
+
+  @@map("promo_banners")
+}
+
+model Order {
+  id                  String          @id @default(uuid()) @db.Uuid
+  orderNumber         String          @unique @map("order_number") @db.VarChar(50)
+  userId              String?         @map("user_id") @db.Uuid
+  customerName        String          @map("customer_name") @db.VarChar(200)
+  customerPhone       String          @map("customer_phone") @db.VarChar(40)
+  customerEmail       String?         @map("customer_email") @db.VarChar(255)
+  isGuest             Boolean         @default(true) @map("is_guest")
+  fulfillmentType     FulfillmentType @map("fulfillment_type")
+  deliveryZone        String?         @map("delivery_zone") @db.VarChar(60)
+  shippingAddressJson Json?           @map("shipping_address_json")
+  shippingAddressId   String?         @map("shipping_address_id") @db.Uuid
+  pickupLocationId    String?         @map("pickup_location_id") @db.Uuid
+  pickupLocationName  String?         @map("pickup_location_name") @db.VarChar(255)
+  couponId            String?         @map("coupon_id") @db.Uuid
+  couponCode          String?         @map("coupon_code") @db.VarChar(50)
+  subtotal            Decimal         @db.Decimal(12, 2)
+  discountAmount      Decimal         @default(0) @map("discount_amount") @db.Decimal(12, 2)
+  shippingFee         Decimal         @default(0) @map("shipping_fee") @db.Decimal(12, 2)
+  totalAmount         Decimal         @map("total_amount") @db.Decimal(12, 2)
+  orderStatus         OrderStatus     @default(PENDING) @map("order_status")
+  paymentStatus       PaymentStatus   @default(UNPAID) @map("payment_status")
+  paymentMethod       PaymentMethod   @map("payment_method")
+  holdExpiresAt       DateTime?       @map("hold_expires_at") @db.Timestamptz()
+  customerNotes       String?         @map("customer_notes")
+  adminNotes          String?         @map("admin_notes")
+  createdAt           DateTime        @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt           DateTime        @updatedAt @map("updated_at") @db.Timestamptz()
+
+  user            User?                @relation(fields: [userId], references: [id], onDelete: SetNull)
+  shippingAddress Address?             @relation(fields: [shippingAddressId], references: [id], onDelete: SetNull)
+  pickupLocation  StorePickupLocation? @relation(fields: [pickupLocationId], references: [id], onDelete: Restrict)
+  coupon          Coupon?              @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  items           OrderItem[]
+  payments        Payment[]
+  inventoryLogs   InventoryLog[]
+
+  @@index([userId])
+  @@index([customerPhone])
+  @@index([orderStatus])
+  @@index([holdExpiresAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id           String  @id @default(uuid()) @db.Uuid
+  orderId      String  @map("order_id") @db.Uuid
+  variantId    String  @map("variant_id") @db.Uuid
+  productId    String  @map("product_id") @db.Uuid
+  productTitle String  @map("product_title") @db.VarChar(255)
+  brandName    String? @map("brand_name") @db.VarChar(120)
+  sku          String  @db.VarChar(100)
+  variantSize  String  @map("variant_size") @db.VarChar(50)
+  variantColor String  @map("variant_color") @db.VarChar(80)
+  imageUrl     String  @default("") @map("image_url")
+  unitPrice    Decimal @map("unit_price") @db.Decimal(12, 2)
+  quantity     Int
+  totalPrice   Decimal @map("total_price") @db.Decimal(12, 2)
+
+  order   Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+model Payment {
+  id                   String        @id @default(uuid()) @db.Uuid
+  orderId              String        @map("order_id") @db.Uuid
+  transactionReference String        @unique @map("transaction_reference") @db.VarChar(150)
+  gateway              PaymentMethod
+  amount               Decimal       @db.Decimal(12, 2)
+  currency             String        @default("NGN") @db.VarChar(10)
+  status               PaymentStatus @default(PENDING)
+  gatewayResponse      Json?         @map("gateway_response")
+  paidAt               DateTime?     @map("paid_at") @db.Timestamptz()
+  createdAt            DateTime      @default(now()) @map("created_at") @db.Timestamptz()
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@map("payments")
+}
+
+model InventoryLog {
+  id               String              @id @default(uuid()) @db.Uuid
+  variantId        String              @map("variant_id") @db.Uuid
+  changeType       InventoryChangeType @map("change_type")
+  quantityChanged  Int                 @map("quantity_changed")
+  balanceAfter     Int                 @map("balance_after")
+  referenceOrderId String?             @map("reference_order_id") @db.Uuid
+  createdBy        String?             @map("created_by") @db.Uuid
+  createdAt        DateTime            @default(now()) @map("created_at") @db.Timestamptz()
+
+  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  order   Order?         @relation(fields: [referenceOrderId], references: [id], onDelete: SetNull)
+  user    User?          @relation(fields: [createdBy], references: [id], onDelete: SetNull)
+
+  @@index([variantId])
+  @@index([referenceOrderId])
+  @@map("inventory_logs")
+}
+
+model ContactEnquiry {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @db.VarChar(200)
+  email     String   @db.VarChar(255)
+  message   String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  @@map("contact_enquiries")
+}

@@ -1,0 +1,214 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-montserrat: 'Montserrat', 'Avenir Next', 'Helvetica Neue', sans-serif;
+  --font-inter: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  /* Pure White Test Variant + Brand Terracotta / Burnt Orange / Charcoal */
+  --color-brand-porcelain: #FFFFFF;
+  --color-brand-terracotta: #C05621;
+  --color-brand-burnt-orange: #B7410E;
+  --color-brand-charcoal: #1E1E1E;
+
+  --color-bg-canvas: #FFFFFF;
+  --color-bg-surface: #F6F6F6;
+  --color-bg-elevated: #FFFFFF;
+  --color-bg-accent-subtle: #FBF1EC;
+
+  --color-border-subtle: #EAEAEA;
+  --color-border-default: #D9D9D9;
+  --color-border-strong: #BDBDBD;
+
+  --color-text-primary: #1E1E1E;
+  --color-text-secondary: #555555;
+  --color-text-muted: #767676;
+  --color-text-inverse: #FFFFFF;
+  --color-text-accent: #B7410E;
+}
+
+@layer base {
+  html {
+    background-color: #FFFFFF;
+    color: #1E1E1E;
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: #FFFFFF;
+    color: #1E1E1E;
+    font-family: var(--font-inter), Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  h1, h2 {
+    font-family: var(--font-montserrat), Montserrat, 'Avenir Next', sans-serif;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeUp 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes slideInRight {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.animate-slide-in-right {
+  animation: slideInRight 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes slideInLeft {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.animate-slide-in-left {
+  animation: slideInLeft 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes popSoft {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.16); }
+  100% { transform: scale(1); }
+}
+
+.animate-pop {
+  animation: popSoft 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes heroBreathe {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.07) translate3d(-1%, -0.5%, 0);
+  }
+  100% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+.animate-hero-breathe {
+  animation: heroBreathe 18s ease-in-out infinite;
+}
+
+@keyframes scrollLine {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(250%);
+    opacity: 0;
+  }
+}
+
+.animate-scroll-line {
+  animation: scrollLine 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes gentleNudge {
+  0%, 100% {
+    transform: translateY(0);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translateY(4px);
+    opacity: 1;
+  }
+}
+
+.animate-gentle-nudge {
+  animation: gentleNudge 2.2s ease-in-out infinite;
+}
+
+@keyframes tickerScroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-ticker {
+  display: flex;
+  width: max-content;
+  animation: tickerScroll 24s linear infinite;
+}
+
+.animate-ticker:hover {
+  animation-play-state: paused;
+}
+
+@keyframes heroRibbonPan {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-hero-pan {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: heroRibbonPan 54s linear infinite;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .animate-fade-up,
+  .animate-slide-in-right,
+  .animate-slide-in-left,
+  .animate-pop,
+  .animate-hero-breathe,
+  .animate-scroll-line,
+  .animate-gentle-nudge,
+  .animate-ticker,
+  .animate-hero-pan {
+    animation: none !important;
+  }
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+  }
+}

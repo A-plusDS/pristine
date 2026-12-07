@@ -1,0 +1,161 @@
+import crypto from 'node:crypto';
+import { describe, expect, it } from 'vitest';
+import { INITIAL_BRANDS, INITIAL_PRODUCTS } from '@/data/catalog';
+import { validateUploadFile } from '@/lib/cloudinary';
+import { verifyPaystackSignature } from '@/lib/paystack';
+import {
+  buildWhatsAppEnquiryUrl,
+  buildWhatsAppOrderMessage,
+  calculatePromoDiscount,
+  calculateServerOrderTotals,
+} from '@/lib/pricing';
+import {
+  normalizeBrandName,
+  serializePublicProduct,
+  slugifyBrandName,
+} from '@/types/commerce';
+
+describe('Price visibility redaction security', () => {
+  it('strips basePrice and salePrice completely when isPriceVisible is false', () => {
+    const hiddenProduct = INITIAL_PRODUCTS.find((p) => !p.isPriceVisible)!;
+    expect(hiddenProduct).toBeDefined();
+
+    const serialized = serializePublicProduct(hiddenProduct, INITIAL_BRANDS);
+    expect(serialized.priceState).toEqual({ mode: 'PRICE_ON_REQUEST' });
+    expect('basePrice' in serialized).toBe(false);
+    expect('salePrice' in serialized).toBe(false);
+    expect(JSON.stringify(serialized)).not.toContain(String(hiddenProduct.basePrice));
+  });
+
+  it('exposes effectivePrice using salePrice when present on visible products', () => {
+    const saleProduct = INITIAL_PRODUCTS.find((p) => p.isPriceVisible && p.salePrice)!;
+    const serialized = serializePublicProduct(saleProduct, INITIAL_BRANDS);
+
+    expect(serialized.priceState.mode).toBe('VISIBLE');
+    if (serialized.priceState.mode === 'VISIBLE') {
+      expect(serialized.priceState.effectivePrice).toBe(saleProduct.salePrice);
+      expect(serialized.priceState.basePrice).toBe(saleProduct.basePrice);
+    }
+  });
+});
+
+describe('Dynamic brand normalization', () => {
+  it('normalizes casing and collapsed whitespace to prevent duplicates', () => {
+    expect(normalizeBrandName('  Chrome   Hearts ')).toBe('chrome hearts');
+    expect(normalizeBrandName('CHROME HEARTS')).toBe('chrome hearts');
+    expect(slugifyBrandName('Hermès Paris')).toBe('hermes-paris');
+  });
+});
+
+describe('Server-side promo and order total calculations', () => {
+  it('calculates percentage discount and shipping fee accurately', () => {
+    const totals = calculateServerOrderTotals({
+      items: [
+        { unitPrice: 48000, quantity: 1 },
+        { unitPrice: 28500, quantity: 1 },
+      ],
+      fulfillmentType: 'HOME_DELIVERY',
+      deliveryZone: 'lagos-island',
+      promo: {
+        discountType: 'PERCENTAGE',
+        value: 10,
+        minOrderValue: 30000,
+        isActive: true,
+        usesCount: 0,
+        maxUses: 100,
+      },
+    });
+
+    expect(totals.subtotal).toBe(76500);
+    expect(totals.discountAmount).toBe(7650);
+    expect(totals.shippingFee).toBe(3500);
+    expect(totals.totalAmount).toBe(72350);
+  });
+
+  it('applies free shipping promo and store pickup zero fee', () => {
+    const freeShip = calculatePromoDiscount(50000, {
+      discountType: 'FREE_SHIPPING',
+      value: 0,
+      minOrderValue: 40000,
+      isActive: true,
+      usesCount: 0,
+      maxUses: 10,
+    });
+    expect(freeShip.freeShipping).toBe(true);
+    expect(freeShip.discountAmount).toBe(0);
+
+    const pickupTotals = calculateServerOrderTotals({
+      items: [{ unitPrice: 20000, quantity: 1 }],
+      fulfillmentType: 'STORE_PICKUP',
+      promo: null,
+    });
+    expect(pickupTotals.shippingFee).toBe(0);
+    expect(pickupTotals.totalAmount).toBe(20000);
+  });
+});
+
+describe('Paystack HMAC-SHA512 webhook verification', () => {
+  it('accepts valid signatures and rejects tampered payloads', () => {
+    const secret = 'sk_test_example_secret';
+    const rawBody = JSON.stringify({ event: 'charge.success', data: { reference: 'PRF-202612-1001' } });
+    const sig = crypto.createHmac('sha512', secret).update(rawBody).digest('hex');
+
+    expect(verifyPaystackSignature(rawBody, sig, secret)).toBe(true);
+    expect(verifyPaystackSignature(`${rawBody} `, sig, secret)).toBe(false);
+    expect(verifyPaystackSignature(rawBody, 'invalid-hex', secret)).toBe(false);
+    expect(verifyPaystackSignature(rawBody, null, secret)).toBe(false);
+  });
+});
+
+describe('Cloudinary upload validation & WhatsApp formatter', () => {
+  it('blocks SVG script vectors and oversized uploads', () => {
+    expect(validateUploadFile({ type: 'image/svg+xml', size: 1024 }).ok).toBe(false);
+    expect(validateUploadFile({ type: 'image/jpeg', size: 10 * 1024 * 1024 }).ok).toBe(false);
+    expect(validateUploadFile({ type: 'image/webp', size: 512_000 }).ok).toBe(true);
+  });
+
+  it('formats WhatsApp-assisted order summary cleanly', () => {
+    const msg = buildWhatsAppOrderMessage({
+      id: 'ord-test',
+      orderNumber: 'ORD-WA-9001',
+      customerName: 'Chike Obi',
+      customerPhone: '+2348012345678',
+      isGuest: true,
+      fulfillmentType: 'STORE_PICKUP',
+      pickupLocationName: 'Pristine Fashion Closet — Lekki',
+      items: [
+        {
+          productId: 'prod-01',
+          productTitle: 'Terracotta Linen Matching Set',
+          brandName: 'Casablanca',
+          variantId: 'v-1',
+          sku: 'PRF-SET-TER-L',
+          size: 'L',
+          colorName: 'Terracotta',
+          unitPrice: 48000,
+          quantity: 1,
+          totalPrice: 48000,
+          imageUrl: '/images/prod-set-terracotta.jpg',
+        },
+      ],
+      subtotal: 48000,
+      discountAmount: 0,
+      shippingFee: 0,
+      totalAmount: 48000,
+      orderStatus: 'PENDING',
+      paymentStatus: 'UNPAID',
+      paymentMethod: 'WHATSAPP_ASSISTED',
+      createdAt: '2026-12-06T12:00:00Z',
+    });
+
+    expect(msg).toContain('NEW ORDER: #ORD-WA-9001');
+    expect(msg).toContain('[Casablanca] Terracotta Linen Matching Set');
+    expect(msg).toContain('Total: ₦48,000');
+  });
+
+  it('builds deterministic WhatsApp enquiry URLs across SSR and client', () => {
+    const url = buildWhatsAppEnquiryUrl('Atelier Charcoal Structured Two-Piece', 'atelier-charcoal-two-piece-set');
+    expect(url).toContain('https://wa.me/');
+    expect(url).toContain('pristinefashioncloset.com%2Fproduct%2Fatelier-charcoal-two-piece-set');
+  });
+});

@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { Heart, Package, Search } from 'lucide-react';
 import { ProductCard } from '@/components/ProductCard';
+import { formatOrderStatusLabel } from '@/lib/order-statuses';
 import { formatNaira, useStore } from '@/store/useStore';
 import { Order } from '@/types/commerce';
 
@@ -18,6 +19,9 @@ export default function AccountOrderLookupPage() {
   const [matchedOrder, setMatchedOrder] = useState<Order | null>(null);
 
   const savedProducts = publicProducts.filter((p) => wishlist.includes(p.id));
+  const otherRecentOrders = matchedOrder
+    ? recentOrders.filter((o) => o.orderNumber !== matchedOrder.orderNumber)
+    : recentOrders;
 
   const statusBadge = (status: string) => {
     if (status === 'DELIVERED' || status === 'CONFIRMED')
@@ -72,7 +76,7 @@ export default function AccountOrderLookupPage() {
               order.orderStatus
             )}`}
           >
-            {order.orderStatus.replaceAll('_', ' ')}
+            {formatOrderStatusLabel(order.orderStatus, order.fulfillmentType)}
           </span>
           <span className="text-xs text-ink-muted">
             {new Date(order.createdAt).toLocaleDateString('en-NG', {
@@ -204,19 +208,29 @@ export default function AccountOrderLookupPage() {
 
           {matchedOrder && (
             <div className="space-y-3">
-              <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-terracotta">
-                Verified Order Result
-              </h3>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-terracotta">
+                  Verified Order Result
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setMatchedOrder(null)}
+                  className="text-xs font-medium text-ink-muted hover:text-brand-charcoal hover:underline"
+                >
+                  Clear result
+                </button>
+              </div>
               {renderOrderCard(matchedOrder)}
             </div>
           )}
 
-          {recentOrders.length > 0 && (
+          {otherRecentOrders.length > 0 && (
             <div className="space-y-4">
               <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-muted">
-                Orders Placed on This Device ({recentOrders.length})
+                {matchedOrder ? 'Other Orders on This Device' : 'Orders Placed on This Device'} (
+                {otherRecentOrders.length})
               </h2>
-              {recentOrders.map((order) => renderOrderCard(order))}
+              {otherRecentOrders.map((order) => renderOrderCard(order))}
             </div>
           )}
         </div>

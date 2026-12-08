@@ -4,10 +4,17 @@ import { INITIAL_BRANDS, INITIAL_PRODUCTS } from '@/data/catalog';
 import { validateUploadFile } from '@/lib/cloudinary';
 import { verifyPaystackSignature } from '@/lib/paystack';
 import {
+  formatOrderStatusLabel,
+  getAllowedOrderStatuses,
+  isValidStatusForFulfillment,
+} from '@/lib/order-statuses';
+import {
+  buildBuyerPackingSlipWhatsAppUrl,
   buildWhatsAppEnquiryUrl,
   buildWhatsAppOrderMessage,
   calculatePromoDiscount,
   calculateServerOrderTotals,
+  formatWhatsAppPhoneDigits,
 } from '@/lib/pricing';
 import {
   normalizeBrandName,
@@ -157,5 +164,66 @@ describe('Cloudinary upload validation & WhatsApp formatter', () => {
     const url = buildWhatsAppEnquiryUrl('Atelier Charcoal Structured Two-Piece', 'atelier-charcoal-two-piece-set');
     expect(url).toContain('https://wa.me/');
     expect(url).toContain('pristinefashioncloset.com%2Fproduct%2Fatelier-charcoal-two-piece-set');
+  });
+
+  it('normalizes Nigerian phone numbers and builds buyer WhatsApp packing slip URLs', () => {
+    expect(formatWhatsAppPhoneDigits('08139308197')).toBe('2348139308197');
+    expect(formatWhatsAppPhoneDigits('+234 801 234 5678')).toBe('2348012345678');
+    expect(formatWhatsAppPhoneDigits('+23408139308197')).toBe('2348139308197');
+
+    const slipUrl = buildBuyerPackingSlipWhatsAppUrl({
+      id: 'ord-slip',
+      orderNumber: 'PRF-202612-9553',
+      customerName: 'Tester 2',
+      customerPhone: '08139308197',
+      isGuest: true,
+      fulfillmentType: 'HOME_DELIVERY',
+      shippingAddress: { street: '1, My House', city: 'Lagos', state: 'Lagos', country: 'Nigeria' },
+      items: [
+        {
+          productId: 'prod-11',
+          productTitle: 'Sandstone Tailored Resort Shorts',
+          brandName: 'Casablanca',
+          variantId: 'v-11-36',
+          sku: 'PRF-SHT-SND-36',
+          size: '36',
+          colorName: 'Charcoal',
+          unitPrice: 18500,
+          quantity: 1,
+          totalPrice: 18500,
+          imageUrl: '/images/prod-trousers-charcoal.jpg',
+        },
+      ],
+      subtotal: 18500,
+      discountAmount: 0,
+      shippingFee: 3500,
+      totalAmount: 22000,
+      orderStatus: 'PROCESSING',
+      paymentStatus: 'COMPLETED',
+      paymentMethod: 'PAYSTACK',
+      createdAt: '2026-12-08T14:04:39Z',
+    });
+
+    expect(slipUrl.startsWith('https://wa.me/2348139308197?text=')).toBe(true);
+    expect(decodeURIComponent(slipUrl)).toContain('Order: #PRF-202612-9553');
+    expect(decodeURIComponent(slipUrl)).toContain('Total: ₦22,000');
+  });
+});
+
+describe('Fulfillment-aware order statuses', () => {
+  it('separates Home Delivery and Store Pickup status transitions', () => {
+    const deliveryStatuses = getAllowedOrderStatuses('HOME_DELIVERY');
+    expect(deliveryStatuses).toContain('SHIPPED');
+    expect(deliveryStatuses).not.toContain('READY_FOR_PICKUP');
+    expect(isValidStatusForFulfillment('HOME_DELIVERY', 'SHIPPED')).toBe(true);
+    expect(isValidStatusForFulfillment('HOME_DELIVERY', 'READY_FOR_PICKUP')).toBe(false);
+
+    const pickupStatuses = getAllowedOrderStatuses('STORE_PICKUP');
+    expect(pickupStatuses).toContain('READY_FOR_PICKUP');
+    expect(pickupStatuses).not.toContain('SHIPPED');
+    expect(isValidStatusForFulfillment('STORE_PICKUP', 'READY_FOR_PICKUP')).toBe(true);
+    expect(isValidStatusForFulfillment('STORE_PICKUP', 'SHIPPED')).toBe(false);
+    expect(formatOrderStatusLabel('DELIVERED', 'STORE_PICKUP')).toBe('PICKED UP');
+    expect(formatOrderStatusLabel('DELIVERED', 'HOME_DELIVERY')).toBe('DELIVERED');
   });
 });

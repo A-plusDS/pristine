@@ -150,13 +150,13 @@ export function StoreProvider({
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed.cart)) {
-          // Evict any items that have become Price on Request or unpublished
-          const validIds = new Set(
+          // Evict any items that have become Price on Request, unpublished, or have stale variant IDs
+          const validVariantIds = new Set(
             initialStorefront.publicProducts
               .filter((p) => p.priceState.mode === 'VISIBLE')
-              .map((p) => p.id)
+              .flatMap((p) => p.variants.map((v) => v.id))
           );
-          setCart(parsed.cart.filter((item: CartItem) => validIds.has(item.productId)));
+          setCart(parsed.cart.filter((item: CartItem) => validVariantIds.has(item.variantId)));
         }
         if (Array.isArray(parsed.wishlist)) setWishlist(parsed.wishlist);
         if (Array.isArray(parsed.recentOrders)) setRecentOrders(parsed.recentOrders);

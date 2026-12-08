@@ -29,9 +29,16 @@ import {
   X,
 } from 'lucide-react';
 import { BrandLogo } from '@/components/BrandLogo';
+import { WhatsAppIcon } from '@/components/WhatsAppIcon';
 import { ProductEditorModal } from '@/components/admin/ProductEditorModal';
 import { AdminSession } from '@/lib/auth';
 import { AdminBootstrapData } from '@/lib/catalog-service';
+import {
+  ALL_ORDER_STATUSES,
+  formatOrderStatusLabel,
+  getAllowedOrderStatuses,
+} from '@/lib/order-statuses';
+import { buildBuyerPackingSlipWhatsAppUrl } from '@/lib/pricing';
 import { createSupabaseBrowserClient, isSupabaseConfigured } from '@/lib/supabase/client';
 import { formatNaira, useStore } from '@/store/useStore';
 import { AdminProduct, Brand, Order, OrderStatus, PromoCode } from '@/types/commerce';
@@ -44,17 +51,6 @@ type AdminTab =
   | 'orders'
   | 'customers'
   | 'promotions';
-
-const ALL_ORDER_STATUSES: OrderStatus[] = [
-  'PENDING',
-  'CONFIRMED',
-  'PROCESSING',
-  'READY_FOR_PICKUP',
-  'SHIPPED',
-  'DELIVERED',
-  'CANCELLED',
-  'REFUNDED',
-];
 
 export function AdminDashboardClient({
   initialData,
@@ -445,9 +441,16 @@ export function AdminDashboardClient({
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id: orderId, action: 'updateStatus', orderStatus }),
     });
+    const data = (await res.json()) as { ok?: boolean; error?: string };
     if (res.ok) {
+      const targetOrder = orders.find((o) => o.id === orderId);
       await reloadAdmin();
-      showToast(`Order updated to ${orderStatus.replaceAll('_', ' ')}`, 'success');
+      showToast(
+        `Order updated to ${formatOrderStatusLabel(orderStatus, targetOrder?.fulfillmentType)}`,
+        'success'
+      );
+    } else {
+      showToast(data.error ?? 'Could not update order status.', 'warning');
     }
   };
 
@@ -717,7 +720,7 @@ export function AdminDashboardClient({
                               o.orderStatus
                             )}`}
                           >
-                            {o.orderStatus.replaceAll('_', ' ')}
+                            {formatOrderStatusLabel(o.orderStatus, o.fulfillmentType)}
                           </span>
                           <span className="font-semibold tabular-nums">
                             {formatNaira(o.totalAmount)}
@@ -1410,7 +1413,7 @@ export function AdminDashboardClient({
                               order.orderStatus
                             )}`}
                           >
-                            {order.orderStatus.replaceAll('_', ' ')}
+                            {formatOrderStatusLabel(order.orderStatus, order.fulfillmentType)}
                           </span>
                           {order.paymentMethod === 'WHATSAPP_ASSISTED' && (
                             <span className="rounded-full bg-status-info-bg px-2 py-0.5 text-[10px] font-semibold text-status-info">
@@ -1436,7 +1439,7 @@ export function AdminDashboardClient({
               <div className="lg:col-span-5">
                 {liveSelectedOrder ? (
                   <div className="sticky top-24 space-y-4 rounded-md border border-border-subtle bg-white p-5">
-                    <div className="flex items-start justify-between border-b border-border-subtle pb-3">
+                    <div className="flex flex-wrap items-start justify-between gap-2 border-b border-border-subtle pb-3">
                       <div>
                         <p className="font-mono text-base font-bold text-brand-charcoal">
                           #{liveSelectedOrder.orderNumber}
@@ -1447,13 +1450,23 @@ export function AdminDashboardClient({
                           })}
                         </p>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => setPackingSlipOrder(liveSelectedOrder)}
-                        className="inline-flex items-center gap-1.5 rounded-xs border border-border-default px-2.5 py-1.5 text-xs font-medium hover:border-brand-charcoal"
-                      >
-                        <Printer className="h-3.5 w-3.5" /> Packing Slip
-                      </button>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <a
+                          href={buildBuyerPackingSlipWhatsAppUrl(liveSelectedOrder)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-xs bg-[#25D366] px-2.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#1EBE5D]"
+                        >
+                          <WhatsAppIcon className="h-3.5 w-3.5" /> Send Slip
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => setPackingSlipOrder(liveSelectedOrder)}
+                          className="inline-flex items-center gap-1.5 rounded-xs border border-border-default px-2.5 py-1.5 text-xs font-medium hover:border-brand-charcoal"
+                        >
+                          <Printer className="h-3.5 w-3.5" /> Packing Slip
+                        </button>
+                      </div>
                     </div>
 
                     {liveSelectedOrder.paymentStatus !== 'COMPLETED' && (
@@ -1477,9 +1490,16 @@ export function AdminDashboardClient({
                     )}
 
                     <div>
-                      <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
-                        Order Status Transition
-                      </label>
+                      <div className="flex items-center justify-between gap-2">
+                        <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
+                          Order Status Transition
+                        </label>
+                        <span className="rounded-full bg-surface-warm px-2 py-0.5 text-[10px] font-semibold text-ink-secondary">
+                          {liveSelectedOrder.fulfillmentType === 'STORE_PICKUP'
+                            ? 'Store Pickup Flow'
+                            : 'Home Delivery Flow'}
+                        </span>
+                      </div>
                       <select
                         value={liveSelectedOrder.orderStatus}
                         onChange={(e) =>
@@ -1487,9 +1507,12 @@ export function AdminDashboardClient({
                         }
                         className="mt-1.5 h-10 w-full rounded-sm border border-border-default bg-brand-porcelain px-3 text-xs font-semibold"
                       >
-                        {ALL_ORDER_STATUSES.map((st) => (
+                        {getAllowedOrderStatuses(
+                          liveSelectedOrder.fulfillmentType,
+                          liveSelectedOrder.orderStatus
+                        ).map((st) => (
                           <option key={st} value={st}>
-                            {st.replaceAll('_', ' ')}
+                            {formatOrderStatusLabel(st, liveSelectedOrder.fulfillmentType)}
                           </option>
                         ))}
                       </select>
@@ -1916,7 +1939,15 @@ export function AdminDashboardClient({
               <span>Total</span>
               <span className="tabular-nums">{formatNaira(packingSlipOrder.totalAmount)}</span>
             </div>
-            <div className="mt-5 flex justify-end gap-2">
+            <div className="mt-5 flex flex-wrap justify-end gap-2">
+              <a
+                href={buildBuyerPackingSlipWhatsAppUrl(packingSlipOrder)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-9 items-center gap-1.5 rounded-sm bg-[#25D366] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#1EBE5D]"
+              >
+                <WhatsAppIcon className="h-3.5 w-3.5" /> Send to Buyer WhatsApp
+              </a>
               <button
                 type="button"
                 onClick={() => window.print()}

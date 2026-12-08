@@ -38,7 +38,9 @@ const checkoutSchema = z.object({
   items: z
     .array(
       z.object({
-        variantId: z.string().min(1),
+        variantId: z
+          .string()
+          .uuid('One or more items in your bag are outdated. Please clear your bag and re-add them.'),
         quantity: z.number().int().min(1).max(20),
       })
     )
@@ -109,13 +111,14 @@ export async function POST(request: NextRequest) {
     const variantIds = Array.from(new Set(input.items.map((i) => i.variantId)));
     const holdExpiresAt = !isWhatsApp ? new Date(Date.now() + 15 * 60 * 1000) : null;
 
-    const txResult = await prisma.$transaction(async (tx) => {
-      // Lock requested variant rows to prevent overselling race conditions
-      await tx.$queryRaw`
-        SELECT id FROM product_variants
-        WHERE id = ANY(${variantIds}::uuid[])
-        FOR UPDATE
-      `;
+    const txResult = await prisma.$transaction(
+      async (tx) => {
+        // Lock requested variant rows to prevent overselling race conditions
+        await tx.$queryRaw`
+          SELECT id FROM product_variants
+          WHERE id = ANY(${variantIds}::uuid[])
+          FOR UPDATE
+        `;
 
       const dbVariants = await tx.productVariant.findMany({
         where: { id: { in: variantIds }, isActive: true },
@@ -291,20 +294,30 @@ export async function POST(request: NextRequest) {
 
       // Place 15-minute inventory reservation hold for online Paystack checkout
       if (!isWhatsApp) {
+        const inventoryLogs: {
+          variantId: string;
+          changeType: 'RESERVATION_HOLD';
+          quantityChanged: number;
+          balanceAfter: number;
+          referenceOrderId: string;
+        }[] = [];
+
         for (const li of lineItems) {
           const updatedVariant = await tx.productVariant.update({
             where: { id: li.variantId },
             data: { stockQuantity: { decrement: li.quantity } },
           });
-          await tx.inventoryLog.create({
-            data: {
-              variantId: li.variantId,
-              changeType: 'RESERVATION_HOLD',
-              quantityChanged: -li.quantity,
-              balanceAfter: updatedVariant.stockQuantity,
-              referenceOrderId: createdOrder.id,
-            },
+          inventoryLogs.push({
+            variantId: li.variantId,
+            changeType: 'RESERVATION_HOLD',
+            quantityChanged: -li.quantity,
+            balanceAfter: updatedVariant.stockQuantity,
+            referenceOrderId: createdOrder.id,
           });
+        }
+
+        if (inventoryLogs.length > 0) {
+          await tx.inventoryLog.createMany({ data: inventoryLogs });
         }
 
         await tx.payment.create({
@@ -325,33 +338,68 @@ export async function POST(request: NextRequest) {
       }
 
       return createdOrder;
-    });
+      },
+      { maxWait: 10_000, timeout: 25_000 }
+    );
 
     const mappedOrder: Order = mapPrismaOrder(txResult);
 
     let authorizationUrl: string | undefined;
     if (!isWhatsApp) {
       const origin =
+        request.headers.get('origin')?.trim() ||
         process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
-        request.headers.get('origin') ||
-        'https://pristinefashioncloset.com';
+        request.nextUrl.origin;
       const fallbackEmail =
         input.customerEmail ||
         `${normalizePhoneDigits(input.customerPhone) || 'guest'}@orders.pristinefashioncloset.com`;
 
-      const paystackInit = await initializePaystackTransaction({
-        email: fallbackEmail,
-        amountNaira: mappedOrder.totalAmount,
-        reference: mappedOrder.orderNumber,
-        callbackUrl: `${origin}/order-confirmation/${mappedOrder.orderNumber}?gateway=paystack`,
-        metadata: {
-          orderId: mappedOrder.id,
-          orderNumber: mappedOrder.orderNumber,
-          customerName: mappedOrder.customerName,
-          customerPhone: mappedOrder.customerPhone,
-        },
-      });
-      authorizationUrl = paystackInit.authorizationUrl;
+      try {
+        const paystackInit = await initializePaystackTransaction({
+          email: fallbackEmail,
+          amountNaira: mappedOrder.totalAmount,
+          reference: mappedOrder.orderNumber,
+          callbackUrl: `${origin}/order-confirmation/${mappedOrder.orderNumber}?gateway=paystack`,
+          metadata: {
+            orderId: mappedOrder.id,
+            orderNumber: mappedOrder.orderNumber,
+            customerName: mappedOrder.customerName,
+            customerPhone: mappedOrder.customerPhone,
+          },
+        });
+        authorizationUrl = paystackInit.authorizationUrl;
+      } catch (paystackErr) {
+        // Release inventory hold cleanly if Paystack initialization failed
+        await prisma.$transaction(async (tx) => {
+          for (const item of mappedOrder.items) {
+            const restored = await tx.productVariant.update({
+              where: { id: item.variantId },
+              data: { stockQuantity: { increment: item.quantity } },
+            });
+            await tx.inventoryLog.create({
+              data: {
+                variantId: item.variantId,
+                changeType: 'HOLD_RELEASE',
+                quantityChanged: item.quantity,
+                balanceAfter: restored.stockQuantity,
+                referenceOrderId: mappedOrder.id,
+              },
+            });
+          }
+          await tx.order.update({
+            where: { id: mappedOrder.id },
+            data: { orderStatus: 'CANCELLED', paymentStatus: 'FAILED', holdExpiresAt: null },
+          });
+        }).catch((cleanupErr) => console.error('[Checkout] Hold release cleanup failed:', cleanupErr));
+
+        const paystackMsg =
+          paystackErr instanceof Error ? paystackErr.message : 'Paystack initialization failed.';
+        console.error('[Checkout Paystack Init Error]:', paystackMsg);
+        return NextResponse.json(
+          { ok: false, error: `Payment initialization error: ${paystackMsg}` },
+          { status: 502 }
+        );
+      }
     } else {
       // Fire-and-forget WhatsApp order alert email to staff
       sendOrderAlerts(mappedOrder).catch((err) =>

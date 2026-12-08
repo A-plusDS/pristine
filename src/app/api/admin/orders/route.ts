@@ -3,7 +3,9 @@ import { z } from 'zod';
 import { requireAdmin } from '@/lib/auth';
 import { mapPrismaOrder } from '@/lib/catalog-service';
 import { sendOrderAlerts } from '@/lib/email';
+import { isValidStatusForFulfillment } from '@/lib/order-statuses';
 import { prisma } from '@/lib/prisma';
+import { FulfillmentType } from '@/types/commerce';
 
 const orderPatchSchema = z.object({
   id: z.string().uuid(),
@@ -96,6 +98,26 @@ export async function PATCH(request: NextRequest) {
     }
 
     if (action === 'updateStatus' && orderStatus) {
+      const existing = await prisma.order.findUnique({
+        where: { id },
+        select: { id: true, fulfillmentType: true },
+      });
+      if (!existing) {
+        return NextResponse.json({ ok: false, error: 'Order not found.' }, { status: 404 });
+      }
+      if (!isValidStatusForFulfillment(existing.fulfillmentType as FulfillmentType, orderStatus)) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error:
+              existing.fulfillmentType === 'STORE_PICKUP'
+                ? 'Store pickup orders cannot be marked as Shipped.'
+                : 'Home delivery orders cannot be marked as Ready for Pickup.',
+          },
+          { status: 400 }
+        );
+      }
+
       const updated = await prisma.order.update({
         where: { id },
         data: {

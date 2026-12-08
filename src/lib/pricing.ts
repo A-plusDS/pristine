@@ -121,3 +121,68 @@ export function buildWhatsAppOrderUrl(order: Order): string {
 export function normalizePhoneDigits(phone: string): string {
   return phone.replace(/\D/g, '');
 }
+
+export function formatWhatsAppPhoneDigits(phone: string): string {
+  const digits = normalizePhoneDigits(phone);
+  if (digits.startsWith('2340') && digits.length === 14) {
+    return `234${digits.slice(4)}`;
+  }
+  if (digits.startsWith('0') && digits.length === 11) {
+    return `234${digits.slice(1)}`;
+  }
+  return digits;
+}
+
+export function buildBuyerPackingSlipMessage(order: Order): string {
+  const lines = order.items.map((item) => {
+    const brandPrefix = item.brandName ? `[${item.brandName}] ` : '';
+    return `${item.quantity}x ${brandPrefix}${item.productTitle} (${item.colorName} / ${item.size}) — ${formatNaira(item.totalPrice)}`;
+  });
+
+  const fulfillmentLine =
+    order.fulfillmentType === 'STORE_PICKUP'
+      ? `Store Pickup: ${order.pickupLocationName ?? PROTOTYPE_CONFIG.storeAddress}`
+      : `Home Delivery: ${[
+          order.shippingAddress?.street,
+          order.shippingAddress?.city,
+          order.shippingAddress?.state,
+        ]
+          .filter(Boolean)
+          .join(', ')}`;
+
+  const statusLabel =
+    order.orderStatus === 'DELIVERED' && order.fulfillmentType === 'STORE_PICKUP'
+      ? 'PICKED UP'
+      : order.orderStatus.replaceAll('_', ' ');
+
+  return [
+    'PRISTINE FASHION CLOSET — PACKING SLIP',
+    `Order: #${order.orderNumber}`,
+    `Status: ${statusLabel} · Payment: ${order.paymentStatus}`,
+    `Customer: ${order.customerName}`,
+    '---------------------------',
+    ...lines,
+    '---------------------------',
+    `Subtotal: ${formatNaira(order.subtotal)}`,
+    order.discountAmount > 0
+      ? `Discount (${order.couponCode}): -${formatNaira(order.discountAmount)}`
+      : null,
+    `${order.fulfillmentType === 'STORE_PICKUP' ? 'In-Store Pickup' : 'Delivery'}: ${
+      order.shippingFee === 0 ? 'Free' : formatNaira(order.shippingFee)
+    }`,
+    `Total: ${formatNaira(order.totalAmount)}`,
+    fulfillmentLine,
+    '---------------------------',
+    'Thank you for shopping with Pristine Fashion Closet!',
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+export function buildBuyerPackingSlipWhatsAppUrl(order: Order): string {
+  const recipientDigits = formatWhatsAppPhoneDigits(order.customerPhone);
+  const text = encodeURIComponent(buildBuyerPackingSlipMessage(order));
+  return recipientDigits
+    ? `https://wa.me/${recipientDigits}?text=${text}`
+    : `https://wa.me/?text=${text}`;
+}

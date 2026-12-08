@@ -13,6 +13,7 @@ import {
   Truck,
 } from 'lucide-react';
 import { DELIVERY_ZONES, STORE_PICKUP_LOCATIONS } from '@/data/catalog';
+import { PristineInlineLoader } from '@/components/PristineLoader';
 import { formatNaira, useStore } from '@/store/useStore';
 import { DeliveryZoneId, FulfillmentType, PaymentMethod } from '@/types/commerce';
 
@@ -437,9 +438,9 @@ export default function CheckoutPage() {
                   type="button"
                   disabled={promoLoading}
                   onClick={handleApplyPromo}
-                  className="h-10 rounded-sm bg-brand-charcoal px-4 text-xs font-semibold uppercase tracking-[0.08em] text-white hover:bg-brand-terracotta disabled:opacity-50"
+                  className="inline-flex h-10 items-center justify-center rounded-sm bg-brand-charcoal px-4 text-xs font-semibold uppercase tracking-[0.08em] text-white hover:bg-brand-terracotta disabled:opacity-50"
                 >
-                  {promoLoading ? '...' : 'Apply'}
+                  {promoLoading ? <PristineInlineLoader /> : 'Apply'}
                 </button>
               </div>
               {promoMsg && <p className="mt-1.5 text-xs text-ink-secondary">{promoMsg}</p>}
@@ -488,7 +489,10 @@ export default function CheckoutPage() {
               className="mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-md bg-brand-terracotta px-5 text-sm font-medium text-white transition-all hover:bg-brand-burnt-orange hover:shadow-terracotta disabled:cursor-not-allowed disabled:opacity-60"
             >
               {submitting ? (
-                'Processing Order...'
+                <>
+                  <PristineInlineLoader />
+                  <span>Processing Order</span>
+                </>
               ) : (
                 <>
                   <Lock className="h-4 w-4" />

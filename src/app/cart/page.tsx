@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Minus, Plus, ShoppingBag, Tag, Trash2, X } from 'lucide-react';
+import { PristineInlineLoader } from '@/components/PristineLoader';
 import { formatNaira, useStore } from '@/store/useStore';
 
 export default function CartPage() {
@@ -174,9 +175,9 @@ export default function CartPage() {
                   <button
                     type="submit"
                     disabled={promoLoading}
-                    className="h-10 rounded-sm bg-brand-charcoal px-4 text-xs font-semibold uppercase tracking-[0.08em] text-brand-porcelain hover:bg-brand-terracotta disabled:opacity-50"
+                    className="inline-flex h-10 items-center justify-center rounded-sm bg-brand-charcoal px-4 text-xs font-semibold uppercase tracking-[0.08em] text-brand-porcelain hover:bg-brand-terracotta disabled:opacity-50"
                   >
-                    {promoLoading ? '...' : 'Apply'}
+                    {promoLoading ? <PristineInlineLoader /> : 'Apply'}
                   </button>
                 </div>
                 {promoFeedback && (

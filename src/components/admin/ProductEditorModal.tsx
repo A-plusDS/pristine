@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { Check, ChevronDown, Eye, EyeOff, Plus, Search, Trash2, Upload, X } from 'lucide-react';
+import { PristineInlineLoader } from '@/components/PristineLoader';
 import { CATEGORIES, COLLECTIONS } from '@/data/catalog';
 import {
   AdminProduct,
@@ -468,8 +469,17 @@ export function ProductEditorModal({
                   Product Photography (Cloudinary Upload or Preset)
                 </label>
                 <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm bg-brand-charcoal px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-brand-terracotta">
-                  <Upload className="h-3.5 w-3.5" />
-                  {uploadingImage ? 'Uploading...' : 'Upload Image'}
+                  {uploadingImage ? (
+                    <>
+                      <PristineInlineLoader />
+                      <span>Uploading</span>
+                    </>
+                  ) : (
+                    <>
+                      <Upload className="h-3.5 w-3.5" />
+                      Upload Image
+                    </>
+                  )}
                   <input
                     type="file"
                     accept="image/jpeg,image/png,image/webp,image/avif"
@@ -844,9 +854,18 @@ export function ProductEditorModal({
             <button
               type="submit"
               disabled={saving}
-              className="h-10 rounded-sm bg-brand-terracotta px-6 text-xs font-semibold uppercase tracking-[0.1em] text-brand-porcelain hover:bg-brand-burnt-orange disabled:opacity-50"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-sm bg-brand-terracotta px-6 text-xs font-semibold uppercase tracking-[0.1em] text-brand-porcelain hover:bg-brand-burnt-orange disabled:opacity-50"
             >
-              {saving ? 'Saving...' : isEditing ? 'Save Changes' : 'Create Product'}
+              {saving ? (
+                <>
+                  <PristineInlineLoader />
+                  <span>Saving</span>
+                </>
+              ) : isEditing ? (
+                'Save Changes'
+              ) : (
+                'Create Product'
+              )}
             </button>
           </div>
         </form>

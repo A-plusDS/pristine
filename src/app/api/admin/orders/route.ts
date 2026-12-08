@@ -49,24 +49,30 @@ export async function PATCH(request: NextRequest) {
         if (!order) throw new Error('NOT_FOUND');
 
         if (order.paymentStatus !== 'COMPLETED') {
-          for (const item of order.items) {
-            const variant = await tx.productVariant.findUnique({ where: { id: item.variantId } });
-            if (!variant) continue;
-            const nextStock = Math.max(0, variant.stockQuantity - item.quantity);
-            await tx.productVariant.update({
-              where: { id: item.variantId },
-              data: { stockQuantity: nextStock },
-            });
-            await tx.inventoryLog.create({
-              data: {
-                variantId: item.variantId,
-                changeType: 'ORDER_PURCHASE',
-                quantityChanged: -item.quantity,
-                balanceAfter: nextStock,
-                referenceOrderId: order.id,
-                createdBy: auth.session.userId,
-              },
-            });
+          const existingHold = await tx.inventoryLog.findFirst({
+            where: { referenceOrderId: order.id, changeType: 'RESERVATION_HOLD' },
+          });
+
+          if (!existingHold) {
+            for (const item of order.items) {
+              const variant = await tx.productVariant.findUnique({ where: { id: item.variantId } });
+              if (!variant) continue;
+              const nextStock = Math.max(0, variant.stockQuantity - item.quantity);
+              await tx.productVariant.update({
+                where: { id: item.variantId },
+                data: { stockQuantity: nextStock },
+              });
+              await tx.inventoryLog.create({
+                data: {
+                  variantId: item.variantId,
+                  changeType: 'ORDER_PURCHASE',
+                  quantityChanged: -item.quantity,
+                  balanceAfter: nextStock,
+                  referenceOrderId: order.id,
+                  createdBy: auth.session.userId,
+                },
+              });
+            }
           }
 
           await tx.payment.create({
@@ -87,6 +93,7 @@ export async function PATCH(request: NextRequest) {
           data: {
             orderStatus: 'CONFIRMED',
             paymentStatus: 'COMPLETED',
+            holdExpiresAt: null,
           },
           include: { items: true },
         });

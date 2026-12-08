@@ -11,6 +11,7 @@ import {
   Store,
   Truck,
 } from 'lucide-react';
+import { PristineLoader } from '@/components/PristineLoader';
 import {
   buildWhatsAppOrderMessage,
   buildWhatsAppOrderUrl,
@@ -102,8 +103,8 @@ export default function OrderConfirmationPage() {
 
   if (loading && !order) {
     return (
-      <div className="mx-auto max-w-container px-4 py-16 text-center text-sm text-ink-secondary">
-        Loading order #{orderNumber}...
+      <div className="mx-auto max-w-container px-4 py-16">
+        <PristineLoader size="lg" label={`Verifying order #${orderNumber}...`} />
       </div>
     );
   }

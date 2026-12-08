@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { Clock, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
 import { PROTOTYPE_CONFIG } from '@/data/catalog';
+import { PristineInlineLoader } from '@/components/PristineLoader';
 import { ScrollReveal } from '@/components/ScrollReveal';
 import { useStore } from '@/store/useStore';
 
@@ -167,9 +168,16 @@ export default function ContactPage() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex h-11 items-center justify-center rounded-sm bg-brand-charcoal px-6 text-xs font-semibold uppercase tracking-[0.1em] text-brand-porcelain hover:bg-brand-terracotta disabled:opacity-50"
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-sm bg-brand-charcoal px-6 text-xs font-semibold uppercase tracking-[0.1em] text-brand-porcelain hover:bg-brand-terracotta disabled:opacity-50"
                 >
-                  {submitting ? 'Sending...' : 'Send Message'}
+                  {submitting ? (
+                    <>
+                      <PristineInlineLoader />
+                      <span>Sending</span>
+                    </>
+                  ) : (
+                    'Send Message'
+                  )}
                 </button>
               </form>
             )}

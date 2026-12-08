@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Lock, ShieldCheck } from 'lucide-react';
 import { BrandLogo } from '@/components/BrandLogo';
+import { PristineInlineLoader, PristineLoader } from '@/components/PristineLoader';
 import { createSupabaseBrowserClient, isSupabaseConfigured } from '@/lib/supabase/client';
 
 function AdminLoginForm() {
@@ -153,7 +154,14 @@ function AdminLoginForm() {
               disabled={loading}
               className="flex h-11 w-full items-center justify-center gap-2 rounded-md bg-brand-terracotta text-xs font-semibold uppercase tracking-[0.14em] text-white hover:bg-brand-burnt-orange disabled:opacity-50"
             >
-              {loading ? 'Verifying...' : 'Verify & Enter Dashboard'}
+              {loading ? (
+                <>
+                  <PristineInlineLoader />
+                  <span>Verifying</span>
+                </>
+              ) : (
+                'Verify & Enter Dashboard'
+              )}
             </button>
           </form>
         ) : (
@@ -191,8 +199,17 @@ function AdminLoginForm() {
               disabled={loading || !supabaseReady}
               className="flex h-11 w-full items-center justify-center gap-2 rounded-md bg-brand-terracotta text-xs font-semibold uppercase tracking-[0.14em] text-white hover:bg-brand-burnt-orange disabled:opacity-50"
             >
-              <Lock className="h-3.5 w-3.5" />
-              {loading ? 'Signing In...' : 'Sign In'}
+              {loading ? (
+                <>
+                  <PristineInlineLoader />
+                  <span>Signing In</span>
+                </>
+              ) : (
+                <>
+                  <Lock className="h-3.5 w-3.5" />
+                  Sign In
+                </>
+              )}
             </button>
           </form>
         )}
@@ -209,7 +226,13 @@ function AdminLoginForm() {
 
 export default function AdminLoginPage() {
   return (
-    <Suspense fallback={<div className="p-10 text-center text-sm">Loading...</div>}>
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center bg-[#F6F6F6] px-4">
+          <PristineLoader size="md" label="Opening Pristine Admin..." />
+        </div>
+      }
+    >
       <AdminLoginForm />
     </Suspense>
   );

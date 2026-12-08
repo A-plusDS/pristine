@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -8,6 +8,8 @@ import {
   ArrowUpRight,
   Award,
   BarChart3,
+  Bell,
+  BellOff,
   Check,
   CheckCircle2,
   Eye,
@@ -26,11 +28,19 @@ import {
   Trash2,
   Upload,
   Users,
+  Volume2,
   X,
 } from 'lucide-react';
 import { BrandLogo } from '@/components/BrandLogo';
 import { WhatsAppIcon } from '@/components/WhatsAppIcon';
 import { ProductEditorModal } from '@/components/admin/ProductEditorModal';
+import {
+  playOrderChime,
+  primeOrderAlertAudio,
+  requestOrderNotificationPermission,
+  sendDesktopOrderNotification,
+  triggerOrderHaptics,
+} from '@/lib/admin-alerts';
 import { AdminSession } from '@/lib/auth';
 import { AdminBootstrapData } from '@/lib/catalog-service';
 import {
@@ -67,9 +77,16 @@ export function AdminDashboardClient({
   const [collections] = useState(initialData.collections);
   const [adminProducts, setAdminProducts] = useState<AdminProduct[]>(initialData.adminProducts);
   const [orders, setOrders] = useState<Order[]>(initialData.orders);
-  const [customers] = useState(initialData.customers);
+  const [customers, setCustomers] = useState(initialData.customers);
   const [promoBanner, setPromoBanner] = useState(initialData.promoBanner);
   const [promoCodes, setPromoCodes] = useState<PromoCode[]>(initialData.promoCodes);
+
+  const [alertsEnabled, setAlertsEnabled] = useState(true);
+  const [notifPermission, setNotifPermission] = useState<string>('default');
+  const [newOrderIds, setNewOrderIds] = useState<string[]>([]);
+  const knownOrderIdsRef = useRef<Set<string>>(new Set(initialData.orders.map((o) => o.id)));
+  const alertsEnabledRef = useRef(true);
+  const baseTitleRef = useRef<string>('Admin Dashboard — Pristine Fashion Closet');
 
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -108,20 +125,127 @@ export function AdminDashboardClient({
   const [newPromoVal, setNewPromoVal] = useState(15);
   const [newPromoMin, setNewPromoMin] = useState(25000);
 
-  const reloadAdmin = async () => {
+  const reloadAdmin = useCallback(async (options?: { notifyNew?: boolean }) => {
     try {
       const res = await fetch('/api/admin/bootstrap', { cache: 'no-store' });
       if (!res.ok) return;
       const data = (await res.json()) as AdminBootstrapData;
+
+      const freshOrders = data.orders.filter((o) => !knownOrderIdsRef.current.has(o.id));
+      data.orders.forEach((o) => knownOrderIdsRef.current.add(o.id));
+
       setBrands(data.brands);
       setAdminProducts(data.adminProducts);
       setOrders(data.orders);
+      setCustomers(data.customers);
       setPromoBanner(data.promoBanner);
       setPromoCodes(data.promoCodes);
-      await refreshCatalog();
+
+      if (options?.notifyNew && freshOrders.length > 0) {
+        const newest = freshOrders[0];
+        setNewOrderIds((prev) => Array.from(new Set([...freshOrders.map((o) => o.id), ...prev])));
+        showToast(
+          `New Order #${newest.orderNumber} (${formatNaira(newest.totalAmount)}) from ${newest.customerName}`,
+          'success'
+        );
+
+        if (alertsEnabledRef.current) {
+          void playOrderChime();
+          triggerOrderHaptics();
+          sendDesktopOrderNotification(newest, () => {
+            setActiveTab('orders');
+            setSelectedOrder(newest);
+            setNewOrderIds((prev) => prev.filter((id) => id !== newest.id));
+          });
+        }
+      }
+
+      if (!options?.notifyNew) {
+        await refreshCatalog();
+      }
     } catch {
       // keep current state
     }
+  }, [refreshCatalog, showToast]);
+
+  useEffect(() => {
+    alertsEnabledRef.current = alertsEnabled;
+  }, [alertsEnabled]);
+
+  useEffect(() => {
+    baseTitleRef.current = document.title;
+    try {
+      const saved = localStorage.getItem('pristine_admin_alerts_v1');
+      if (saved === 'false') setAlertsEnabled(false);
+    } catch {
+      // ignore storage access issues
+    }
+    if ('Notification' in window) {
+      setNotifPermission(Notification.permission);
+    }
+
+    const unlock = () => {
+      void primeOrderAlertAudio();
+    };
+    window.addEventListener('pointerdown', unlock, { once: true });
+    return () => window.removeEventListener('pointerdown', unlock);
+  }, []);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      void reloadAdmin({ notifyNew: true });
+    }, 12_000);
+
+    const onFocusOrVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void reloadAdmin({ notifyNew: true });
+      }
+    };
+    window.addEventListener('focus', onFocusOrVisible);
+    document.addEventListener('visibilitychange', onFocusOrVisible);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('focus', onFocusOrVisible);
+      document.removeEventListener('visibilitychange', onFocusOrVisible);
+    };
+  }, [reloadAdmin]);
+
+  useEffect(() => {
+    if (newOrderIds.length > 0) {
+      document.title = `(${newOrderIds.length} New Order) Pristine Admin`;
+    } else {
+      document.title = baseTitleRef.current;
+    }
+  }, [newOrderIds.length]);
+
+  const handleToggleAlerts = async () => {
+    const next = !alertsEnabled;
+    setAlertsEnabled(next);
+    try {
+      localStorage.setItem('pristine_admin_alerts_v1', String(next));
+    } catch {
+      // ignore
+    }
+    if (next) {
+      await primeOrderAlertAudio();
+      const perm = await requestOrderNotificationPermission();
+      setNotifPermission(perm);
+      await playOrderChime();
+      triggerOrderHaptics();
+      showToast('Live order chime, haptics & alerts enabled', 'success');
+    } else {
+      showToast('Live order sound & haptics muted');
+    }
+  };
+
+  const handleTestAlert = async () => {
+    await primeOrderAlertAudio();
+    const perm = await requestOrderNotificationPermission();
+    setNotifPermission(perm);
+    await playOrderChime();
+    triggerOrderHaptics();
+    showToast('Order alert chime & haptics triggered', 'success');
   };
 
   const handleSignOut = async () => {
@@ -165,21 +289,27 @@ export function AdminDashboardClient({
     const pendingWhatsApp = orders.filter(
       (o) => o.paymentMethod === 'WHATSAPP_ASSISTED' && o.paymentStatus !== 'COMPLETED'
     ).length;
+    const openOrdersCount = orders.filter(
+      (o) => !['DELIVERED', 'CANCELLED', 'REFUNDED'].includes(o.orderStatus)
+    ).length;
     const lowStockVariants = adminProducts.flatMap((p) =>
       p.variants
         .filter((v) => v.stockQuantity <= v.lowStockThreshold)
         .map((v) => ({ productTitle: p.title, ...v }))
     );
     const hiddenPriceCount = adminProducts.filter((p) => !p.isPriceVisible).length;
+    const activePromoCount = promoCodes.filter((c) => c.isActive).length;
     return {
       revenue,
       totalOrders: orders.length,
       avgOrderValue: paidOrders.length ? Math.round(revenue / paidOrders.length) : 0,
       pendingWhatsApp,
+      openOrdersCount,
       lowStockVariants,
       hiddenPriceCount,
+      activePromoCount,
     };
-  }, [orders, adminProducts]);
+  }, [orders, adminProducts, promoCodes]);
 
   const filteredProducts = useMemo(() => {
     return adminProducts.filter((p) => {
@@ -232,14 +362,31 @@ export function AdminDashboardClient({
     });
   }, [orders, orderStatusFilter, orderSearch]);
 
-  const navItems: { id: AdminTab; label: string; icon: React.ElementType; badge?: number }[] = [
+  const navItems: {
+    id: AdminTab;
+    label: string;
+    icon: React.ElementType;
+    badge?: number;
+    hasNew?: boolean;
+  }[] = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-    { id: 'products', label: 'Products & Prices', icon: Package, badge: metrics.hiddenPriceCount },
+    { id: 'products', label: 'Products & Prices', icon: Package, badge: adminProducts.length },
     { id: 'brands', label: 'Brands', icon: Award, badge: brands.length },
-    { id: 'categories', label: 'Categories', icon: FolderTree },
-    { id: 'orders', label: 'Orders', icon: ShoppingBag, badge: metrics.pendingWhatsApp },
-    { id: 'customers', label: 'Customers', icon: Users },
-    { id: 'promotions', label: 'Banners & Promos', icon: Megaphone },
+    { id: 'categories', label: 'Categories', icon: FolderTree, badge: categories.length },
+    {
+      id: 'orders',
+      label: 'Orders',
+      icon: ShoppingBag,
+      badge: metrics.openOrdersCount,
+      hasNew: newOrderIds.length > 0,
+    },
+    { id: 'customers', label: 'Customers', icon: Users, badge: customers.length },
+    {
+      id: 'promotions',
+      label: 'Banners & Promos',
+      icon: Megaphone,
+      badge: metrics.activePromoCount,
+    },
   ];
 
   const createBrandApi = async (
@@ -553,7 +700,10 @@ export function AdminDashboardClient({
                 {item.label}
               </span>
               {item.badge !== undefined && item.badge > 0 && (
-                <span className="rounded-full bg-brand-porcelain/20 px-2 py-0.5 text-[10px] font-bold tabular-nums">
+                <span className="inline-flex items-center gap-1 rounded-full bg-brand-porcelain/20 px-2 py-0.5 text-[10px] font-bold tabular-nums">
+                  {item.hasNew && (
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#25D366]" />
+                  )}
                   {item.badge}
                 </span>
               )}
@@ -630,7 +780,52 @@ export function AdminDashboardClient({
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
+            <div className="hidden items-center rounded-sm border border-border-default bg-white sm:inline-flex">
+              <button
+                type="button"
+                onClick={handleToggleAlerts}
+                title={
+                  alertsEnabled
+                    ? `Order alerts active (${notifPermission === 'granted' ? 'Desktop + Sound' : 'Sound + Haptics'})`
+                    : 'Order alerts muted'
+                }
+                className={`inline-flex h-9 items-center gap-1.5 px-2.5 text-xs font-medium transition-colors ${
+                  alertsEnabled
+                    ? 'text-brand-charcoal hover:text-brand-terracotta'
+                    : 'text-ink-muted hover:text-brand-charcoal'
+                }`}
+              >
+                {alertsEnabled ? (
+                  <Bell className="h-3.5 w-3.5 text-brand-terracotta" />
+                ) : (
+                  <BellOff className="h-3.5 w-3.5" />
+                )}
+                <span>{alertsEnabled ? 'Alerts On' : 'Muted'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleTestAlert}
+                title="Test order chime, haptics & browser notification"
+                className="inline-flex h-9 items-center gap-1 border-l border-border-subtle px-2.5 text-[11px] font-medium text-ink-secondary hover:bg-surface-warm hover:text-brand-charcoal"
+              >
+                <Volume2 className="h-3 w-3" /> Test
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleToggleAlerts}
+              aria-label={alertsEnabled ? 'Mute order alerts' : 'Enable order alerts'}
+              className="flex h-9 w-9 items-center justify-center rounded-sm border border-border-default bg-white text-brand-charcoal sm:hidden"
+            >
+              {alertsEnabled ? (
+                <Bell className="h-4 w-4 text-brand-terracotta" />
+              ) : (
+                <BellOff className="h-4 w-4 text-ink-muted" />
+              )}
+            </button>
+
             <button
               type="button"
               onClick={() => {
@@ -1392,14 +1587,23 @@ export function AdminDashboardClient({
                 </div>
 
                 <div className="space-y-3">
-                  {filteredOrders.map((order) => (
+                  {filteredOrders.map((order) => {
+                    const isNewOrder = newOrderIds.includes(order.id);
+                    return (
                     <button
                       key={order.id}
                       type="button"
-                      onClick={() => setSelectedOrder(order)}
+                      onClick={() => {
+                        setSelectedOrder(order);
+                        if (isNewOrder) {
+                          setNewOrderIds((prev) => prev.filter((id) => id !== order.id));
+                        }
+                      }}
                       className={`w-full rounded-md border p-4 text-left transition-all ${
                         liveSelectedOrder?.id === order.id
                           ? 'border-brand-terracotta bg-surface-accent-subtle/40 shadow-sm'
+                          : isNewOrder
+                          ? 'border-[#25D366] bg-[#ECF5EF]/50 hover:border-brand-terracotta'
                           : 'border-border-subtle bg-white hover:border-border-strong'
                       }`}
                     >
@@ -1408,6 +1612,11 @@ export function AdminDashboardClient({
                           <span className="font-mono text-sm font-bold text-brand-charcoal">
                             #{order.orderNumber}
                           </span>
+                          {isNewOrder && (
+                            <span className="rounded-full bg-[#25D366] px-2 py-0.5 text-[10px] font-bold uppercase text-white">
+                              New
+                            </span>
+                          )}
                           <span
                             className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase ${statusPillClass(
                               order.orderStatus
@@ -1432,7 +1641,8 @@ export function AdminDashboardClient({
                         · Payment: <strong>{order.paymentStatus}</strong>
                       </p>
                     </button>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
 
@@ -1475,8 +1685,8 @@ export function AdminDashboardClient({
                           Awaiting Payment Verification
                         </p>
                         <p className="mt-0.5 text-[11px] text-ink-secondary">
-                          Once customer completes transfer on WhatsApp, confirm payment to deduct
-                          variant stock automatically.
+                          Once customer completes payment, confirm below if status hasn&apos;t
+                          updated automatically.
                         </p>
                         <button
                           type="button"

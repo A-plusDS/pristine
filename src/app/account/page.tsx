@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { Heart, Package, Search } from 'lucide-react';
 import { ProductCard } from '@/components/ProductCard';
+import { PristineInlineLoader } from '@/components/PristineLoader';
 import { formatOrderStatusLabel } from '@/lib/order-statuses';
 import { formatNaira, useStore } from '@/store/useStore';
 import { Order } from '@/types/commerce';
@@ -199,8 +200,17 @@ export default function AccountOrderLookupPage() {
                 disabled={searching}
                 className="inline-flex h-11 items-center justify-center gap-2 rounded-sm bg-brand-charcoal px-5 text-xs font-semibold uppercase tracking-[0.12em] text-white hover:bg-brand-terracotta disabled:opacity-50 sm:col-span-3"
               >
-                <Search className="h-3.5 w-3.5" />
-                {searching ? 'Searching...' : 'Find Order'}
+                {searching ? (
+                  <>
+                    <PristineInlineLoader />
+                    <span>Searching</span>
+                  </>
+                ) : (
+                  <>
+                    <Search className="h-3.5 w-3.5" />
+                    Find Order
+                  </>
+                )}
               </button>
             </div>
             {lookupError && <p className="mt-3 text-xs text-status-error">{lookupError}</p>}

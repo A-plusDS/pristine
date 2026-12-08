@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import React, { Suspense } from 'react';
+import { NavigationProgress } from '@/components/NavigationProgress';
 import { StorefrontShell } from '@/components/StorefrontShell';
 import { getStorefrontBootstrap } from '@/lib/catalog-service';
 import { StoreProvider } from '@/store/useStore';
@@ -35,6 +37,9 @@ export default async function RootLayout({
         />
       </head>
       <body className="min-h-screen bg-brand-porcelain font-sans text-brand-charcoal antialiased">
+        <Suspense fallback={null}>
+          <NavigationProgress />
+        </Suspense>
         <StoreProvider initialStorefront={initialStorefront}>
           <StorefrontShell>{children}</StorefrontShell>
         </StoreProvider>

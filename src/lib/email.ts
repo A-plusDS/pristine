@@ -78,7 +78,7 @@ export async function sendTransactionalEmail(input: SendEmailInput): Promise<{
 }
 
 export async function sendOrderAlerts(order: Order) {
-  const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL?.trim() || 'orders@pristinefashioncloset.com';
+  const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL?.trim() || 'pristinedaniel62@gmail.com';
   const itemsHtml = order.items
     .map(
       (i) =>
@@ -138,7 +138,7 @@ export async function sendContactEnquiryEmail(payload: {
   email: string;
   message: string;
 }) {
-  const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL?.trim() || 'orders@pristinefashioncloset.com';
+  const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL?.trim() || 'pristinedaniel62@gmail.com';
   const html = `
     <div style="font-family:Inter,Arial,sans-serif;color:#1E1E1E;max-width:600px;">
       <h2 style="color:#C05621;">New Website Contact Enquiry</h2>

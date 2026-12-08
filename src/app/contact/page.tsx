@@ -93,7 +93,12 @@ export default function ContactPage() {
               <Mail className="mt-0.5 h-5 w-5 shrink-0 text-brand-terracotta" />
               <div>
                 <p className="font-semibold text-brand-charcoal">Email</p>
-                <p className="break-all text-ink-secondary">{PROTOTYPE_CONFIG.supportEmail}</p>
+                <a
+                  href={`mailto:${PROTOTYPE_CONFIG.supportEmail}`}
+                  className="break-all text-ink-secondary hover:text-brand-terracotta"
+                >
+                  {PROTOTYPE_CONFIG.supportEmail}
+                </a>
               </div>
             </div>
 

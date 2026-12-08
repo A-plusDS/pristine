@@ -125,7 +125,12 @@ export function Footer() {
               </li>
               <li className="flex items-center gap-2.5">
                 <Mail className="h-3.5 w-3.5 shrink-0 text-brand-terracotta" />
-                <span className="break-all">{PROTOTYPE_CONFIG.supportEmail}</span>
+                <a
+                  href={`mailto:${PROTOTYPE_CONFIG.supportEmail}`}
+                  className="break-all hover:text-white"
+                >
+                  {PROTOTYPE_CONFIG.supportEmail}
+                </a>
               </li>
               <li className="flex items-center gap-2.5">
                 <Instagram className="h-3.5 w-3.5 shrink-0 text-brand-terracotta" />

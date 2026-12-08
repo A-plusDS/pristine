@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ArrowUpRight, Search, X } from 'lucide-react';
+import { ScrollReveal } from '@/components/ScrollReveal';
 import { useStore } from '@/store/useStore';
 import { PublicProduct } from '@/types/commerce';
 
@@ -112,12 +113,12 @@ export default function BrandsPage() {
         ) : (
           <>
             <div className="mt-6 grid grid-cols-2 gap-x-3 gap-y-6 sm:mt-8 sm:grid-cols-3 sm:gap-x-4 sm:gap-y-8 lg:grid-cols-4 lg:gap-x-6 xl:grid-cols-5">
-              {displayedCards.map(({ brand, productCount, image }) => (
-                <Link
-                  key={brand.id}
-                  href={`/shop?brand=${brand.slug}`}
-                  className="group flex flex-col focus:outline-none"
-                >
+              {displayedCards.map(({ brand, productCount, image }, idx) => (
+                <ScrollReveal key={brand.id} bidirectional={false} delayMs={(idx % 5) * 55}>
+                  <Link
+                    href={`/shop?brand=${brand.slug}`}
+                    className="group flex flex-col focus:outline-none"
+                  >
                   <div className="relative aspect-[4/5] w-full overflow-hidden rounded-sm border border-border-subtle/70 bg-[#FDFBF7]">
                     {image ? (
                       <img
@@ -171,7 +172,8 @@ export default function BrandsPage() {
                       className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-muted transition-all duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-brand-terracotta"
                     />
                   </div>
-                </Link>
+                  </Link>
+                </ScrollReveal>
               ))}
             </div>
 

@@ -8,6 +8,7 @@ import {
   formatNaira,
   useStore,
 } from '@/store/useStore';
+import { ScrollReveal } from './ScrollReveal';
 
 interface OutfitHotspot {
   id: string;
@@ -106,27 +107,29 @@ export function ShopTheLookSection() {
   const totalStock = activeProduct.variants.reduce((sum, v) => sum + v.stockQuantity, 0);
 
   return (
-    <section className="mx-auto max-w-container px-4 py-12 sm:px-6 lg:px-10 lg:py-20">
-      <div className="flex flex-col justify-between gap-3 border-b border-border-subtle pb-4 sm:flex-row sm:items-end sm:pb-5">
-        <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-brand-terracotta sm:text-[11px]">
-            A Closer Look
-          </p>
-          <h2 className="mt-1.5 font-display text-xl font-semibold uppercase tracking-[0.06em] text-brand-charcoal sm:text-2xl lg:text-3xl">
-            Shop the Complete Look
-          </h2>
+    <section className="mx-auto max-w-container overflow-x-clip px-4 py-12 sm:px-6 lg:px-10 lg:py-20">
+      <ScrollReveal>
+        <div className="flex flex-col justify-between gap-3 border-b border-border-subtle pb-4 sm:flex-row sm:items-end sm:pb-5">
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-brand-terracotta sm:text-[11px]">
+              A Closer Look
+            </p>
+            <h2 className="mt-1.5 font-display text-xl font-semibold uppercase tracking-[0.06em] text-brand-charcoal sm:text-2xl lg:text-3xl">
+              Shop the Complete Look
+            </h2>
+          </div>
+          <Link
+            href="/shop?collection=featured"
+            className="group inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-charcoal underline underline-offset-4 transition-colors hover:text-brand-terracotta"
+          >
+            Shop Complete Look
+            <ArrowRight className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-0.5" />
+          </Link>
         </div>
-        <Link
-          href="/shop?collection=featured"
-          className="group inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-charcoal underline underline-offset-4 transition-colors hover:text-brand-terracotta"
-        >
-          Shop Complete Look
-          <ArrowRight className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-0.5" />
-        </Link>
-      </div>
+      </ScrollReveal>
 
       <div className="mt-7 grid grid-cols-1 items-start gap-7 lg:mt-10 lg:grid-cols-12 lg:gap-10">
-        <div className="lg:col-span-6">
+        <ScrollReveal direction="left" className="lg:col-span-6">
           <div className="relative overflow-hidden border border-border-subtle/60 bg-[#F7F3EC]">
             <img
               src="/images/prod-flatlay-outfit.jpg"
@@ -165,9 +168,9 @@ export function ShopTheLookSection() {
           <p className="mt-2.5 text-[11px] text-ink-muted">
             Tap any numbered marker on the outfit — or pick any piece below to inspect, buy, or enquire.
           </p>
-        </div>
+        </ScrollReveal>
 
-        <div className="hidden flex-col justify-between lg:col-span-6 lg:flex">
+        <ScrollReveal direction="right" delayMs={100} className="hidden flex-col justify-between lg:col-span-6 lg:flex">
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-ink-muted">
               Pieces in This Look ({activeItem.number} / {String(resolvedHotspots.length).padStart(2, '0')})
@@ -284,9 +287,9 @@ export function ShopTheLookSection() {
               <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1" />
             </Link>
           </div>
-        </div>
+        </ScrollReveal>
 
-        <div className="lg:hidden">
+        <ScrollReveal delayMs={80} className="lg:hidden">
           <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-muted">
             Pieces Featured in This Look ({resolvedHotspots.length})
           </p>
@@ -379,7 +382,7 @@ export function ShopTheLookSection() {
             Shop the Complete Look
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
-        </div>
+        </ScrollReveal>
       </div>
     </section>
   );

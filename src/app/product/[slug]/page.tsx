@@ -17,6 +17,7 @@ import {
   ZoomIn,
 } from 'lucide-react';
 import { ProductCard } from '@/components/ProductCard';
+import { ScrollReveal } from '@/components/ScrollReveal';
 import {
   buildWhatsAppEnquiryUrl,
   formatNaira,
@@ -478,12 +479,16 @@ export default function ProductDetailPage() {
 
       {relatedProducts.length > 0 && (
         <section className="mt-16 border-t border-border-subtle pt-12">
-          <h2 className="font-display text-2xl font-semibold text-brand-charcoal">
-            Complete the Look
-          </h2>
+          <ScrollReveal>
+            <h2 className="font-display text-2xl font-semibold text-brand-charcoal">
+              Complete the Look
+            </h2>
+          </ScrollReveal>
           <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-4 lg:gap-x-6">
-            {relatedProducts.map((p) => (
-              <ProductCard key={p.id} product={p} />
+            {relatedProducts.map((p, idx) => (
+              <ScrollReveal key={p.id} delayMs={idx * 70}>
+                <ProductCard product={p} />
+              </ScrollReveal>
             ))}
           </div>
         </section>

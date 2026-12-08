@@ -197,6 +197,11 @@
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
+  .scroll-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
   .animate-fade-up,
   .animate-slide-in-right,
   .animate-slide-in-left,

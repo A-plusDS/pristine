@@ -6,6 +6,7 @@ import { ArrowRight, ArrowUpRight, Instagram, Mail, MapPin, Truck } from 'lucide
 import { EditorialCategories } from '@/components/EditorialCategories';
 import { HeroSlider } from '@/components/HeroSlider';
 import { ProductCard } from '@/components/ProductCard';
+import { ScrollReveal } from '@/components/ScrollReveal';
 import { ShopTheLookSection } from '@/components/ShopTheLookSection';
 import { WhatsAppIcon } from '@/components/WhatsAppIcon';
 import { PROTOTYPE_CONFIG } from '@/data/catalog';
@@ -34,22 +35,26 @@ export default function HomePage() {
       <HeroSlider />
 
       <section className="mx-auto max-w-container px-4 py-10 sm:px-6 sm:py-14 lg:px-10 lg:py-16">
-        <div className="flex items-baseline justify-between border-b border-border-subtle pb-3.5 sm:pb-4">
-          <h2 className="font-display text-base font-semibold uppercase tracking-[0.12em] text-brand-charcoal sm:text-xl">
-            New Arrivals
-          </h2>
-          <Link
-            href="/shop?collection=new-arrivals"
-            className="group inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-charcoal underline underline-offset-4 transition-colors hover:text-brand-terracotta"
-          >
-            View All
-            <ArrowRight className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-0.5" />
-          </Link>
-        </div>
+        <ScrollReveal>
+          <div className="flex items-baseline justify-between border-b border-border-subtle pb-3.5 sm:pb-4">
+            <h2 className="font-display text-base font-semibold uppercase tracking-[0.12em] text-brand-charcoal sm:text-xl">
+              New Arrivals
+            </h2>
+            <Link
+              href="/shop?collection=new-arrivals"
+              className="group inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-charcoal underline underline-offset-4 transition-colors hover:text-brand-terracotta"
+            >
+              View All
+              <ArrowRight className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-0.5" />
+            </Link>
+          </div>
+        </ScrollReveal>
 
         <div className="mt-6 grid grid-cols-2 gap-x-3 gap-y-6 sm:mt-8 sm:gap-x-4 sm:gap-y-8 md:grid-cols-4 lg:gap-x-6">
-          {newArrivals.map((product) => (
-            <ProductCard key={product.id} product={product} />
+          {newArrivals.map((product, idx) => (
+            <ScrollReveal key={product.id} delayMs={idx * 75}>
+              <ProductCard product={product} />
+            </ScrollReveal>
           ))}
         </div>
       </section>
@@ -72,9 +77,9 @@ export default function HomePage() {
         <ShopTheLookSection />
       </div>
 
-      <section className="border-t border-border-subtle bg-[#FDFBF7]">
+      <section className="overflow-x-clip border-t border-border-subtle bg-[#FDFBF7]">
         <div className="mx-auto grid max-w-container grid-cols-1 items-center gap-6 px-4 py-10 sm:px-6 sm:py-14 md:grid-cols-12 lg:gap-12 lg:px-10 lg:py-16">
-          <div className="md:col-span-5">
+          <ScrollReveal direction="left" className="md:col-span-5">
             <div className="overflow-hidden rounded-md border border-border-subtle bg-[#ECE4D8] shadow-sm">
               <img
                 src="/images/visit-pristine-boutique.jpg"
@@ -83,9 +88,9 @@ export default function HomePage() {
                 className="aspect-[16/10] w-full object-cover object-center transition-transform duration-700 ease-out hover:scale-[1.03]"
               />
             </div>
-          </div>
+          </ScrollReveal>
 
-          <div className="md:col-span-7">
+          <ScrollReveal direction="right" delayMs={100} className="md:col-span-7">
             <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-brand-terracotta sm:text-[11px]">
               Visit Pristine
             </p>
@@ -122,14 +127,14 @@ export default function HomePage() {
                 Contact Store
               </a>
             </div>
-          </div>
+          </ScrollReveal>
         </div>
       </section>
 
       <section className="border-t border-border-subtle bg-white">
         <div className="mx-auto max-w-container px-4 py-9 sm:px-6 sm:py-14 lg:px-10">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center lg:gap-8">
-            <div className="lg:col-span-5">
+            <ScrollReveal className="lg:col-span-5">
               <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-brand-terracotta sm:text-[11px]">
                 Get in Touch
               </p>
@@ -147,57 +152,63 @@ export default function HomePage() {
                   <strong className="text-brand-charcoal">48–72 hrs</strong> nationwide
                 </span>
               </div>
-            </div>
+            </ScrollReveal>
 
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:col-span-7">
-              <a
-                href={whatsappStoreUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group min-w-0 flex items-center gap-3 rounded-md border border-border-subtle bg-[#FDFBF7] px-4 py-3.5 transition-colors hover:border-brand-terracotta sm:flex-col sm:items-start sm:justify-between sm:p-5"
-              >
-                <WhatsAppIcon className="h-5 w-5 shrink-0 text-[#25D366]" />
-                <div className="min-w-0 w-full sm:mt-3">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
-                    WhatsApp
-                  </p>
-                  <p className="mt-0.5 text-xs font-semibold text-brand-charcoal group-hover:text-brand-terracotta sm:text-[13px]">
-                    {PROTOTYPE_CONFIG.whatsappDisplay}
-                  </p>
-                </div>
-              </a>
+              <ScrollReveal delayMs={60} className="h-full">
+                <a
+                  href={whatsappStoreUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group min-w-0 flex h-full items-center gap-3 rounded-md border border-border-subtle bg-[#FDFBF7] px-4 py-3.5 transition-colors hover:border-brand-terracotta sm:flex-col sm:items-start sm:justify-between sm:p-5"
+                >
+                  <WhatsAppIcon className="h-5 w-5 shrink-0 text-[#25D366]" />
+                  <div className="min-w-0 w-full sm:mt-3">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
+                      WhatsApp
+                    </p>
+                    <p className="mt-0.5 text-xs font-semibold text-brand-charcoal group-hover:text-brand-terracotta sm:text-[13px]">
+                      {PROTOTYPE_CONFIG.whatsappDisplay}
+                    </p>
+                  </div>
+                </a>
+              </ScrollReveal>
 
-              <a
-                href={PROTOTYPE_CONFIG.instagramUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group min-w-0 flex items-center gap-3 rounded-md border border-border-subtle bg-[#FDFBF7] px-4 py-3.5 transition-colors hover:border-brand-terracotta sm:flex-col sm:items-start sm:justify-between sm:p-5"
-              >
-                <Instagram className="h-4 w-4 shrink-0 text-brand-terracotta sm:h-5 sm:w-5" />
-                <div className="min-w-0 w-full sm:mt-3">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
-                    Instagram
-                  </p>
-                  <p className="mt-0.5 truncate text-xs font-semibold text-brand-charcoal group-hover:text-brand-terracotta sm:text-[13px]">
-                    {PROTOTYPE_CONFIG.instagramHandle}
-                  </p>
-                </div>
-              </a>
+              <ScrollReveal delayMs={140} className="h-full">
+                <a
+                  href={PROTOTYPE_CONFIG.instagramUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group min-w-0 flex h-full items-center gap-3 rounded-md border border-border-subtle bg-[#FDFBF7] px-4 py-3.5 transition-colors hover:border-brand-terracotta sm:flex-col sm:items-start sm:justify-between sm:p-5"
+                >
+                  <Instagram className="h-4 w-4 shrink-0 text-brand-terracotta sm:h-5 sm:w-5" />
+                  <div className="min-w-0 w-full sm:mt-3">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
+                      Instagram
+                    </p>
+                    <p className="mt-0.5 truncate text-xs font-semibold text-brand-charcoal group-hover:text-brand-terracotta sm:text-[13px]">
+                      {PROTOTYPE_CONFIG.instagramHandle}
+                    </p>
+                  </div>
+                </a>
+              </ScrollReveal>
 
-              <a
-                href={`mailto:${PROTOTYPE_CONFIG.supportEmail}`}
-                className="group min-w-0 flex items-center gap-3 rounded-md border border-border-subtle bg-[#FDFBF7] px-4 py-3.5 transition-colors hover:border-brand-terracotta sm:flex-col sm:items-start sm:justify-between sm:p-5"
-              >
-                <Mail className="h-4 w-4 shrink-0 text-brand-terracotta sm:h-5 sm:w-5" />
-                <div className="min-w-0 w-full sm:mt-3">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
-                    Email
-                  </p>
-                  <p className="mt-0.5 break-all text-xs font-semibold text-brand-charcoal group-hover:text-brand-terracotta sm:text-[13px]">
-                    {PROTOTYPE_CONFIG.supportEmail}
-                  </p>
-                </div>
-              </a>
+              <ScrollReveal delayMs={220} className="h-full">
+                <a
+                  href={`mailto:${PROTOTYPE_CONFIG.supportEmail}`}
+                  className="group min-w-0 flex h-full items-center gap-3 rounded-md border border-border-subtle bg-[#FDFBF7] px-4 py-3.5 transition-colors hover:border-brand-terracotta sm:flex-col sm:items-start sm:justify-between sm:p-5"
+                >
+                  <Mail className="h-4 w-4 shrink-0 text-brand-terracotta sm:h-5 sm:w-5" />
+                  <div className="min-w-0 w-full sm:mt-3">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
+                      Email
+                    </p>
+                    <p className="mt-0.5 break-all text-xs font-semibold text-brand-charcoal group-hover:text-brand-terracotta sm:text-[13px]">
+                      {PROTOTYPE_CONFIG.supportEmail}
+                    </p>
+                  </div>
+                </a>
+              </ScrollReveal>
             </div>
           </div>
         </div>

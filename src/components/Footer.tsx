@@ -6,6 +6,7 @@ import { Instagram, Mail, MapPin, Phone } from 'lucide-react';
 import { PROTOTYPE_CONFIG } from '@/data/catalog';
 import { useStore } from '@/store/useStore';
 import { BrandLogo } from './BrandLogo';
+import { ScrollReveal } from './ScrollReveal';
 import { WhatsAppIcon } from './WhatsAppIcon';
 
 export function Footer() {
@@ -20,7 +21,7 @@ export function Footer() {
       <div className="mx-auto max-w-container px-4 py-16 sm:px-6 lg:px-10">
         <div className="grid grid-cols-1 gap-12 md:grid-cols-2 lg:grid-cols-12">
           {/* Brand Column */}
-          <div className="lg:col-span-4">
+          <ScrollReveal delayMs={0} className="lg:col-span-4">
             <BrandLogo variant="inverted" />
             <p className="mt-4 max-w-xs text-xs leading-relaxed text-white/65">
               Fashion too clean to be unseen. Curated contemporary menswear, footwear, and
@@ -46,10 +47,10 @@ export function Footer() {
                 <Instagram className="h-4 w-4" />
               </a>
             </div>
-          </div>
+          </ScrollReveal>
 
           {/* Shop Categories */}
-          <div className="lg:col-span-3">
+          <ScrollReveal delayMs={70} className="lg:col-span-3">
             <h3 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/50">
               Shop
             </h3>
@@ -65,10 +66,10 @@ export function Footer() {
                 </li>
               ))}
             </ul>
-          </div>
+          </ScrollReveal>
 
           {/* Client Service */}
-          <div className="lg:col-span-2">
+          <ScrollReveal delayMs={140} className="lg:col-span-2">
             <h3 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/50">
               Navigate
             </h3>
@@ -99,10 +100,10 @@ export function Footer() {
                 </Link>
               </li>
             </ul>
-          </div>
+          </ScrollReveal>
 
           {/* Lekki Boutique & Contact */}
-          <div className="lg:col-span-3">
+          <ScrollReveal delayMs={210} className="lg:col-span-3">
             <h3 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/50">
               Visit &amp; Contact
             </h3>
@@ -138,13 +139,15 @@ export function Footer() {
                 </a>
               </li>
             </ul>
-          </div>
+          </ScrollReveal>
         </div>
 
-        <div className="mt-14 border-t border-white/10 pt-6 flex flex-col gap-2 text-[11px] text-white/45 sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} Pristine Fashion Closet. Since 2017.</p>
-          <p>{PROTOTYPE_CONFIG.domain}</p>
-        </div>
+        <ScrollReveal delayMs={120}>
+          <div className="mt-14 border-t border-white/10 pt-6 flex flex-col gap-2 text-[11px] text-white/45 sm:flex-row sm:items-center sm:justify-between">
+            <p>© {new Date().getFullYear()} Pristine Fashion Closet. Since 2017.</p>
+            <p>{PROTOTYPE_CONFIG.domain}</p>
+          </div>
+        </ScrollReveal>
       </div>
     </footer>
   );

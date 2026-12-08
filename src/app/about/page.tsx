@@ -2,12 +2,13 @@ import React from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { BrandLogo } from '@/components/BrandLogo';
+import { ScrollReveal } from '@/components/ScrollReveal';
 
 export default function AboutPage() {
   return (
-    <div className="mx-auto max-w-container px-4 py-12 sm:px-6 lg:px-10">
+    <div className="mx-auto max-w-container overflow-x-clip px-4 py-12 sm:px-6 lg:px-10">
       <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
-        <div className="lg:col-span-6">
+        <ScrollReveal direction="left" className="lg:col-span-6">
           <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-brand-burnt-orange">
             Our Story · Since 2017
           </p>
@@ -35,20 +36,24 @@ export default function AboutPage() {
           >
             Explore the Collection <ArrowRight className="h-4 w-4" />
           </Link>
-        </div>
+        </ScrollReveal>
 
         <div className="lg:col-span-6">
           <div className="grid grid-cols-2 gap-4">
-            <img
-              src="/images/prod-set-terracotta.jpg"
-              alt="Pristine terracotta linen matching set"
-              className="aspect-[4/5] w-full rounded-md border border-border-subtle object-cover object-top"
-            />
-            <img
-              src="/images/prod-outerwear-jacket.jpg"
-              alt="Pristine structured overshirt jacket"
-              className="mt-6 aspect-[4/5] w-full rounded-md border border-border-subtle object-cover object-top"
-            />
+            <ScrollReveal direction="up" delayMs={80}>
+              <img
+                src="/images/prod-set-terracotta.jpg"
+                alt="Pristine terracotta linen matching set"
+                className="aspect-[4/5] w-full rounded-md border border-border-subtle object-cover object-top"
+              />
+            </ScrollReveal>
+            <ScrollReveal direction="up" delayMs={180}>
+              <img
+                src="/images/prod-outerwear-jacket.jpg"
+                alt="Pristine structured overshirt jacket"
+                className="mt-6 aspect-[4/5] w-full rounded-md border border-border-subtle object-cover object-top"
+              />
+            </ScrollReveal>
           </div>
         </div>
       </div>

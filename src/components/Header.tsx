@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ChevronDown, Heart, Menu, Search, ShoppingBag, User, X } from 'lucide-react';
@@ -16,6 +16,20 @@ export function Header() {
     useStore();
   const [megaOpen, setMegaOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    setMegaOpen(false);
+    setMobileOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!megaOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMegaOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [megaOpen]);
 
   const navLinkClass = (active: boolean) =>
     `relative py-1 text-[12px] font-medium uppercase tracking-[0.12em] transition-colors duration-200 ${
@@ -204,96 +218,119 @@ export function Header() {
           </button>
         </div>
 
-        {/* Desktop Architectural Mega-Menu */}
-        {megaOpen && (
-          <div className="hidden border-t border-border-subtle bg-white shadow-md lg:block">
-            <div className="mx-auto grid max-w-container grid-cols-12 gap-10 px-10 py-9">
-              <div className="col-span-7">
-                <p className="mb-5 text-[10px] font-semibold uppercase tracking-[0.22em] text-ink-muted">
-                  Categories
+        {/* Desktop Architectural Mega-Menu with Smooth Slide-In / Slide-Out */}
+        <div
+          aria-hidden={!megaOpen}
+          className={`absolute inset-x-0 top-full z-40 hidden border-t border-border-subtle bg-white shadow-md transition-[opacity,transform,visibility] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] lg:block ${
+            megaOpen
+              ? 'visible pointer-events-auto translate-y-0 opacity-100'
+              : 'invisible pointer-events-none -translate-y-2.5 opacity-0'
+          }`}
+        >
+          <div className="mx-auto grid max-w-container grid-cols-12 gap-10 px-10 py-9">
+            <div
+              className={`col-span-7 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                megaOpen ? 'translate-y-0 opacity-100 delay-75' : '-translate-y-2 opacity-0 delay-0'
+              }`}
+            >
+              <p className="mb-5 text-[10px] font-semibold uppercase tracking-[0.22em] text-ink-muted">
+                Categories
+              </p>
+              <div className="grid grid-cols-4 gap-x-6 gap-y-6">
+                {categories.map((cat, idx) => (
+                  <div
+                    key={cat.slug}
+                    className={`transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                      megaOpen ? 'translate-y-0 opacity-100' : '-translate-y-1.5 opacity-0'
+                    }`}
+                    style={{ transitionDelay: megaOpen ? `${60 + idx * 25}ms` : '0ms' }}
+                  >
+                    <Link
+                      href={`/categories/${cat.slug}`}
+                      onClick={() => setMegaOpen(false)}
+                      tabIndex={megaOpen ? 0 : -1}
+                      className="text-xs font-semibold uppercase tracking-[0.1em] text-brand-charcoal transition-colors hover:text-brand-terracotta"
+                    >
+                      {cat.name}
+                    </Link>
+                    <ul className="mt-2 space-y-1.5">
+                      {cat.subCategories.map((sub) => (
+                        <li key={sub}>
+                          <Link
+                            href={`/shop?category=${cat.slug}&sub=${encodeURIComponent(sub)}`}
+                            onClick={() => setMegaOpen(false)}
+                            tabIndex={megaOpen ? 0 : -1}
+                            className="text-xs text-ink-secondary transition-colors hover:text-brand-burnt-orange"
+                          >
+                            {sub}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div
+              className={`col-span-5 grid grid-cols-2 gap-6 border-l border-border-subtle pl-8 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                megaOpen ? 'translate-y-0 opacity-100 delay-150' : '-translate-y-2 opacity-0 delay-0'
+              }`}
+            >
+              <div>
+                <p className="mb-4 text-[10px] font-semibold uppercase tracking-[0.22em] text-ink-muted">
+                  Shop by Brand
                 </p>
-                <div className="grid grid-cols-4 gap-x-6 gap-y-6">
-                  {categories.map((cat) => (
-                    <div key={cat.slug}>
-                      <Link
-                        href={`/categories/${cat.slug}`}
-                        onClick={() => setMegaOpen(false)}
-                        className="text-xs font-semibold uppercase tracking-[0.1em] text-brand-charcoal hover:text-brand-terracotta"
-                      >
-                        {cat.name}
-                      </Link>
-                      <ul className="mt-2 space-y-1.5">
-                        {cat.subCategories.map((sub) => (
-                          <li key={sub}>
-                            <Link
-                              href={`/shop?category=${cat.slug}&sub=${encodeURIComponent(sub)}`}
-                              onClick={() => setMegaOpen(false)}
-                              className="text-xs text-ink-secondary hover:text-brand-burnt-orange"
-                            >
-                              {sub}
-                            </Link>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
+                <div className="flex flex-col gap-2">
+                  {activeStorefrontBrands.slice(0, 8).map((brand) => (
+                    <Link
+                      key={brand.id}
+                      href={`/shop?brand=${brand.slug}`}
+                      onClick={() => setMegaOpen(false)}
+                      tabIndex={megaOpen ? 0 : -1}
+                      className="text-xs font-medium text-brand-charcoal transition-colors hover:text-brand-terracotta"
+                    >
+                      {brand.name}
+                    </Link>
                   ))}
                 </div>
               </div>
 
-              <div className="col-span-5 grid grid-cols-2 gap-6 border-l border-border-subtle pl-8">
-                <div>
-                  <p className="mb-4 text-[10px] font-semibold uppercase tracking-[0.22em] text-ink-muted">
-                    Shop by Brand
-                  </p>
-                  <div className="flex flex-col gap-2">
-                    {activeStorefrontBrands.slice(0, 8).map((brand) => (
-                      <Link
-                        key={brand.id}
-                        href={`/shop?brand=${brand.slug}`}
-                        onClick={() => setMegaOpen(false)}
-                        className="text-xs font-medium text-brand-charcoal hover:text-brand-terracotta"
-                      >
-                        {brand.name}
-                      </Link>
-                    ))}
-                  </div>
+              <div>
+                <p className="mb-4 text-[10px] font-semibold uppercase tracking-[0.22em] text-ink-muted">
+                  Edits &amp; Collections
+                </p>
+                <div className="flex flex-col gap-2.5">
+                  {[
+                    { label: 'New Arrivals', href: '/shop?collection=new-arrivals' },
+                    { label: 'Best Sellers', href: '/shop?collection=best-sellers' },
+                    { label: 'Featured Collection', href: '/shop?collection=featured' },
+                    { label: 'Sale', href: '/shop?collection=sale' },
+                  ].map((col) => (
+                    <Link
+                      key={col.href}
+                      href={col.href}
+                      onClick={() => setMegaOpen(false)}
+                      tabIndex={megaOpen ? 0 : -1}
+                      className="text-xs font-medium text-brand-charcoal transition-colors hover:text-brand-terracotta"
+                    >
+                      {col.label}
+                    </Link>
+                  ))}
                 </div>
-
-                <div>
-                  <p className="mb-4 text-[10px] font-semibold uppercase tracking-[0.22em] text-ink-muted">
-                    Edits &amp; Collections
+                <div className="mt-6 border-t border-border-subtle pt-4">
+                  <p className="text-[11px] leading-relaxed text-ink-secondary">
+                    Visit {PROTOTYPE_CONFIG.storeAddress} or message{' '}
+                    <span className="font-medium text-brand-charcoal">
+                      {PROTOTYPE_CONFIG.whatsappDisplay}
+                    </span>
+                    .
                   </p>
-                  <div className="flex flex-col gap-2.5">
-                    {[
-                      { label: 'New Arrivals', href: '/shop?collection=new-arrivals' },
-                      { label: 'Best Sellers', href: '/shop?collection=best-sellers' },
-                      { label: 'Featured Collection', href: '/shop?collection=featured' },
-                      { label: 'Sale', href: '/shop?collection=sale' },
-                    ].map((col) => (
-                      <Link
-                        key={col.href}
-                        href={col.href}
-                        onClick={() => setMegaOpen(false)}
-                        className="text-xs font-medium text-brand-charcoal hover:text-brand-terracotta"
-                      >
-                        {col.label}
-                      </Link>
-                    ))}
-                  </div>
-                  <div className="mt-6 border-t border-border-subtle pt-4">
-                    <p className="text-[11px] leading-relaxed text-ink-secondary">
-                      Visit {PROTOTYPE_CONFIG.storeAddress} or message{' '}
-                      <span className="font-medium text-brand-charcoal">
-                        {PROTOTYPE_CONFIG.whatsappDisplay}
-                      </span>
-                      .
-                    </p>
-                  </div>
                 </div>
               </div>
             </div>
           </div>
-        )}
+        </div>
       </header>
 
       {/* Clean, Simplified Mobile Hamburger Navigation Drawer */}

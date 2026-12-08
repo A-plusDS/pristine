@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { Clock, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
 import { PROTOTYPE_CONFIG } from '@/data/catalog';
+import { ScrollReveal } from '@/components/ScrollReveal';
 import { useStore } from '@/store/useStore';
 
 export default function ContactPage() {
@@ -43,8 +44,8 @@ export default function ContactPage() {
   };
 
   return (
-    <div className="mx-auto max-w-container px-4 py-12 sm:px-6 lg:px-10">
-      <div className="max-w-2xl">
+    <div className="mx-auto max-w-container overflow-x-clip px-4 py-12 sm:px-6 lg:px-10">
+      <ScrollReveal className="max-w-2xl">
         <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-brand-burnt-orange">
           Contact &amp; Store Pickup
         </p>
@@ -55,10 +56,10 @@ export default function ContactPage() {
           For sizing guidance, price-on-request enquiries, or store pickup coordination, reach us
           directly on WhatsApp or visit our Lekki boutique.
         </p>
-      </div>
+      </ScrollReveal>
 
       <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-12">
-        <div className="space-y-4 lg:col-span-5">
+        <ScrollReveal direction="left" className="space-y-4 lg:col-span-5">
           <div className="rounded-md border border-border-subtle bg-white p-6 space-y-4 text-sm">
             <div className="flex items-start gap-3">
               <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-brand-terracotta" />
@@ -106,9 +107,9 @@ export default function ContactPage() {
               Chat on WhatsApp Now
             </a>
           </div>
-        </div>
+        </ScrollReveal>
 
-        <div className="lg:col-span-7">
+        <ScrollReveal direction="right" delayMs={100} className="lg:col-span-7">
           <div className="rounded-md border border-border-subtle bg-white p-6 sm:p-8">
             <h2 className="font-display text-xl font-semibold text-brand-charcoal">
               Send an Enquiry
@@ -168,7 +169,7 @@ export default function ContactPage() {
               </form>
             )}
           </div>
-        </div>
+        </ScrollReveal>
       </div>
     </div>
   );

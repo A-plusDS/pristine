@@ -6,6 +6,7 @@ import { PanelLeftClose, PanelLeftOpen, SlidersHorizontal, X } from 'lucide-reac
 import { formatNaira, useStore } from '@/store/useStore';
 import { CategorySlug, CollectionSlug } from '@/types/commerce';
 import { ProductCard } from './ProductCard';
+import { ScrollReveal } from './ScrollReveal';
 
 interface CatalogBrowserProps {
   lockedCategory?: CategorySlug;
@@ -616,8 +617,14 @@ export function CatalogBrowser({
                   desktopFiltersOpen ? 'lg:grid-cols-3' : 'lg:grid-cols-4'
                 }`}
               >
-                {filteredProducts.map((product) => (
-                  <ProductCard key={product.id} product={product} />
+                {filteredProducts.map((product, idx) => (
+                  <ScrollReveal
+                    key={product.id}
+                    bidirectional={false}
+                    delayMs={(idx % (desktopFiltersOpen ? 3 : 4)) * 55}
+                  >
+                    <ProductCard product={product} />
+                  </ScrollReveal>
                 ))}
               </div>
             )}

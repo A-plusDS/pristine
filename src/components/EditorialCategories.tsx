@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useStore } from '@/store/useStore';
 import { Category, CategorySlug } from '@/types/commerce';
+import { ScrollReveal } from './ScrollReveal';
 
 interface EditorialCategoriesProps {
   onSelectCategory?: (slug: CategorySlug) => void;
@@ -116,52 +117,56 @@ export function EditorialCategories({
   return (
     <div>
       {heading && (
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border-subtle pb-3.5 sm:pb-4">
-          <h2 className="font-display text-base font-semibold uppercase tracking-[0.12em] text-brand-charcoal sm:text-xl">
-            {heading}
-          </h2>
-          <div className="flex items-center gap-4">
-            {actionSlot}
-            <div className="flex items-center gap-1.5" aria-label="Category carousel controls">
-              <button
-                type="button"
-                onClick={() => scrollByCards('prev')}
-                disabled={!canScrollLeft}
-                aria-label="Scroll categories left"
-                className="flex h-8 w-8 items-center justify-center rounded-md border border-border-default bg-white text-brand-charcoal transition-colors duration-200 hover:border-brand-terracotta hover:text-brand-terracotta disabled:cursor-not-allowed disabled:opacity-35 sm:h-9 sm:w-9"
-              >
-                <ChevronLeft className="h-4 w-4" strokeWidth={1.75} />
-              </button>
-              <button
-                type="button"
-                onClick={() => scrollByCards('next')}
-                disabled={!canScrollRight}
-                aria-label="Scroll categories right"
-                className="flex h-8 w-8 items-center justify-center rounded-md border border-border-default bg-white text-brand-charcoal transition-colors duration-200 hover:border-brand-terracotta hover:text-brand-terracotta disabled:cursor-not-allowed disabled:opacity-35 sm:h-9 sm:w-9"
-              >
-                <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
-              </button>
+        <ScrollReveal>
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border-subtle pb-3.5 sm:pb-4">
+            <h2 className="font-display text-base font-semibold uppercase tracking-[0.12em] text-brand-charcoal sm:text-xl">
+              {heading}
+            </h2>
+            <div className="flex items-center gap-4">
+              {actionSlot}
+              <div className="flex items-center gap-1.5" aria-label="Category carousel controls">
+                <button
+                  type="button"
+                  onClick={() => scrollByCards('prev')}
+                  disabled={!canScrollLeft}
+                  aria-label="Scroll categories left"
+                  className="flex h-8 w-8 items-center justify-center rounded-md border border-border-default bg-white text-brand-charcoal transition-colors duration-200 hover:border-brand-terracotta hover:text-brand-terracotta disabled:cursor-not-allowed disabled:opacity-35 sm:h-9 sm:w-9"
+                >
+                  <ChevronLeft className="h-4 w-4" strokeWidth={1.75} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollByCards('next')}
+                  disabled={!canScrollRight}
+                  aria-label="Scroll categories right"
+                  className="flex h-8 w-8 items-center justify-center rounded-md border border-border-default bg-white text-brand-charcoal transition-colors duration-200 hover:border-brand-terracotta hover:text-brand-terracotta disabled:cursor-not-allowed disabled:opacity-35 sm:h-9 sm:w-9"
+                >
+                  <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
+                </button>
+              </div>
             </div>
           </div>
-        </div>
+        </ScrollReveal>
       )}
 
-      <div
-        ref={trackRef}
-        onScroll={syncScrollState}
-        className="no-scrollbar mt-5 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 sm:mt-7 sm:gap-5 lg:gap-6"
-      >
-        {categories.map((cat) => renderCard(cat))}
-      </div>
-
-      <div className="mt-4">
-        <div className="relative h-[1.5px] w-full overflow-hidden bg-border-subtle">
-          <div
-            className="absolute top-0 left-0 h-full bg-brand-terracotta transition-all duration-200 ease-out"
-            style={{ width: `${Math.max(18, Math.round(scrollProgress * 82 + 18))}%` }}
-          />
+      <ScrollReveal delayMs={80}>
+        <div
+          ref={trackRef}
+          onScroll={syncScrollState}
+          className="no-scrollbar mt-5 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 sm:mt-7 sm:gap-5 lg:gap-6"
+        >
+          {categories.map((cat) => renderCard(cat))}
         </div>
-      </div>
+
+        <div className="mt-4">
+          <div className="relative h-[1.5px] w-full overflow-hidden bg-border-subtle">
+            <div
+              className="absolute top-0 left-0 h-full bg-brand-terracotta transition-all duration-200 ease-out"
+              style={{ width: `${Math.max(18, Math.round(scrollProgress * 82 + 18))}%` }}
+            />
+          </div>
+        </div>
+      </ScrollReveal>
     </div>
   );
 }

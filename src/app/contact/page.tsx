@@ -17,7 +17,7 @@ export default function ContactPage() {
   const [submitted, setSubmitted] = useState(false);
 
   const whatsappUrl = `https://wa.me/${PROTOTYPE_CONFIG.whatsappNumberRaw}?text=${encodeURIComponent(
-    'Hello Pristine Fashion Closet, I have an enquiry from your Contact page.'
+    'Hello Pristine, please I have a quick question about an order or store pickup.'
   )}`;
 
   const handleSubmit = async (e: React.FormEvent) => {

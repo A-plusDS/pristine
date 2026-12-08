@@ -30,6 +30,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    let savedToDb = false;
     if (isDatabaseConfigured()) {
       await prisma.contactEnquiry.create({
         data: {
@@ -38,11 +39,24 @@ export async function POST(request: NextRequest) {
           message: parsed.data.message,
         },
       });
+      savedToDb = true;
     }
 
-    await sendContactEnquiryEmail(parsed.data);
+    let emailSent = false;
+    try {
+      const emailResult = await sendContactEnquiryEmail(parsed.data);
+      emailSent = emailResult.sent;
+    } catch (emailErr) {
+      console.error('[Email] Failed sending contact enquiry alert:', emailErr);
+      if (!savedToDb) {
+        return NextResponse.json(
+          { error: 'Could not send enquiry right now. Please try WhatsApp instead.' },
+          { status: 500 }
+        );
+      }
+    }
 
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, emailSent });
   } catch (err) {
     console.error('[Contact API] Error:', err);
     return NextResponse.json({ error: 'Could not send enquiry right now.' }, { status: 500 });

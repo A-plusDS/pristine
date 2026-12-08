@@ -13,7 +13,7 @@ export function Footer() {
   const { categories, pickupLocations } = useStore();
   const flagship = pickupLocations[0];
   const whatsappGeneralUrl = `https://wa.me/${PROTOTYPE_CONFIG.whatsappNumberRaw}?text=${encodeURIComponent(
-    'Hello Pristine Fashion Closet, I have an enquiry from your website.'
+    "Hello Pristine, please I'm on your website and need some assistance."
   )}`;
 
   return (

@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import {
   CreditCard,
   Lock,
-  MessageCircle,
+  // MessageCircle,
   Store,
   Tag,
   Trash2,
@@ -42,7 +42,8 @@ export default function CheckoutPage() {
   const [stateName, setStateName] = useState('Lagos');
   const [customerNotes, setCustomerNotes] = useState('');
 
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('PAYSTACK');
+  // WhatsApp-Assisted payment is temporarily commented out; all payments go through Paystack.
+  const paymentMethod: PaymentMethod = 'PAYSTACK';
   const [promoInput, setPromoInput] = useState('');
   const [promoMsg, setPromoMsg] = useState<string | null>(null);
   const [promoLoading, setPromoLoading] = useState(false);
@@ -320,15 +321,7 @@ export default function CheckoutPage() {
               3. Payment Method
             </h2>
             <div className="mt-4 space-y-3">
-              <button
-                type="button"
-                onClick={() => setPaymentMethod('PAYSTACK')}
-                className={`flex w-full items-start gap-3.5 rounded-sm border p-4 text-left transition-all ${
-                  paymentMethod === 'PAYSTACK'
-                    ? 'border-brand-terracotta bg-surface-accent-subtle'
-                    : 'border-border-default bg-surface-warm/40 hover:border-border-strong'
-                }`}
-              >
+              <div className="flex w-full items-start gap-3.5 rounded-sm border border-brand-terracotta bg-surface-accent-subtle p-4 text-left">
                 <CreditCard className="mt-0.5 h-5 w-5 shrink-0 text-brand-terracotta" />
                 <div className="flex-1">
                   <span className="text-sm font-semibold text-brand-charcoal">
@@ -338,8 +331,9 @@ export default function CheckoutPage() {
                     Debit/Credit Cards, Bank Transfer, USSD &amp; Apple Pay.
                   </p>
                 </div>
-              </button>
+              </div>
 
+              {/* Temporarily disabled: all checkout payments go through Paystack
               <button
                 type="button"
                 onClick={() => setPaymentMethod('WHATSAPP_ASSISTED')}
@@ -360,6 +354,7 @@ export default function CheckoutPage() {
                   </p>
                 </div>
               </button>
+              */}
             </div>
           </section>
         </div>
@@ -494,20 +489,23 @@ export default function CheckoutPage() {
             >
               {submitting ? (
                 'Processing Order...'
-              ) : paymentMethod === 'WHATSAPP_ASSISTED' ? (
-                <>
-                  <MessageCircle className="h-4 w-4" />
-                  Continue to WhatsApp · {formatNaira(finalTotal)}
-                </>
               ) : (
                 <>
                   <Lock className="h-4 w-4" />
                   Pay Securely · {formatNaira(finalTotal)}
                 </>
               )}
+              {/* Temporarily disabled WhatsApp payment CTA:
+              paymentMethod === 'WHATSAPP_ASSISTED' ? (
+                <>
+                  <MessageCircle className="h-4 w-4" />
+                  Continue to WhatsApp · {formatNaira(finalTotal)}
+                </>
+              )
+              */}
             </button>
             <p className="mt-2.5 text-center text-[11px] text-ink-muted">
-              Encrypted checkout · Paystack, Bank Transfer, USSD, Apple Pay or WhatsApp Concierge.
+              Encrypted checkout via Paystack · Cards, Bank Transfer, USSD &amp; Apple Pay.
             </p>
           </div>
         </aside>

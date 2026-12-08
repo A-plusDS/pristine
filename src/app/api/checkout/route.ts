@@ -32,7 +32,8 @@ const checkoutSchema = z.object({
     })
     .optional(),
   promoCode: z.string().trim().max(50).optional().nullable(),
-  paymentMethod: z.enum(['PAYSTACK', 'WHATSAPP_ASSISTED']),
+  // WhatsApp-Assisted payment is temporarily commented out; all checkout payments go through Paystack.
+  paymentMethod: z.enum(['PAYSTACK']), // z.enum(['PAYSTACK', 'WHATSAPP_ASSISTED'])
   customerNotes: z.string().trim().max(500).optional(),
   items: z
     .array(
@@ -92,14 +93,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const isWhatsApp = input.paymentMethod === 'WHATSAPP_ASSISTED';
+    const isWhatsApp = false; // (input.paymentMethod as string) === 'WHATSAPP_ASSISTED'
     if (!isWhatsApp && !isPaystackConfigured()) {
       return NextResponse.json(
         {
           ok: false,
           code: 'PAYMENT_NOT_CONFIGURED',
           error:
-            'Online payment gateway is not configured yet. Please complete your order via WhatsApp-Assisted Checkout or configure PAYSTACK_SECRET_KEY.',
+            'Online payment gateway is not configured yet. Please configure PAYSTACK_SECRET_KEY.',
         },
         { status: 503 }
       );

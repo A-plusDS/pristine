@@ -18,7 +18,7 @@ export function StorefrontShell({ children }: { children: React.ReactNode }) {
   const isCheckout = pathname.startsWith('/checkout');
 
   const whatsappUrl = `https://wa.me/${PROTOTYPE_CONFIG.whatsappNumberRaw}?text=${encodeURIComponent(
-    'Hello Pristine Fashion Closet, I would like assistance with an order.'
+    'Hello Pristine, please I need help with an item on your website.'
   )}`;
 
   return (

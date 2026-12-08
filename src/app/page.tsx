@@ -27,7 +27,10 @@ export default function HomePage() {
     }`
   )}`;
   const whatsappStoreUrl = `https://wa.me/${PROTOTYPE_CONFIG.whatsappNumberRaw}?text=${encodeURIComponent(
-    'Hello Pristine Fashion Closet, I would like to enquire about an order or visiting your Lekki store.'
+    'Hello Pristine, please I need help with sizing and placing an order.'
+  )}`;
+  const whatsappVisitUrl = `https://wa.me/${PROTOTYPE_CONFIG.whatsappNumberRaw}?text=${encodeURIComponent(
+    "Hello Pristine, please are you open today? I'd like to stop by your Lekki store."
   )}`;
 
   return (
@@ -118,7 +121,7 @@ export default function HomePage() {
                 <ArrowUpRight className="h-3.5 w-3.5" />
               </a>
               <a
-                href={whatsappStoreUrl}
+                href={whatsappVisitUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex h-10 items-center justify-center gap-1.5 rounded-md border border-brand-charcoal px-5 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-charcoal transition-colors duration-200 hover:bg-brand-charcoal hover:text-white sm:h-11 sm:px-6"
@@ -131,9 +134,9 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="border-t border-border-subtle bg-white">
-        <div className="mx-auto max-w-container px-4 py-9 sm:px-6 sm:py-14 lg:px-10">
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center lg:gap-8">
+      <section className="overflow-x-clip border-t border-border-subtle bg-white">
+        <div className="mx-auto max-w-container px-4 py-12 sm:px-6 sm:py-20 lg:px-10 lg:py-24">
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center lg:gap-10">
             <ScrollReveal className="lg:col-span-5">
               <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-brand-terracotta sm:text-[11px]">
                 Get in Touch
@@ -145,7 +148,7 @@ export default function HomePage() {
                 Reach our team on WhatsApp for sizing advice, Price on Request items, or nationwide
                 delivery support.
               </p>
-              <div className="mt-3.5 inline-flex items-center gap-2 rounded-md bg-surface-warm px-3 py-2 text-[11px] text-ink-secondary sm:text-xs">
+              <div className="mt-4 inline-flex items-center gap-2 rounded-md bg-surface-warm px-3.5 py-2 text-[11px] text-ink-secondary sm:text-xs">
                 <Truck className="h-3.5 w-3.5 shrink-0 text-brand-terracotta" />
                 <span>
                   Est. delivery: <strong className="text-brand-charcoal">24–48 hrs</strong> Lagos ·{' '}
@@ -154,16 +157,38 @@ export default function HomePage() {
               </div>
             </ScrollReveal>
 
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:col-span-7">
-              <ScrollReveal delayMs={60} className="h-full">
+            <div className="relative grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-5 sm:pt-8 sm:pb-16 lg:col-span-7 lg:pb-20">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-4 top-2 bottom-2 hidden rounded-t-[999px] border-t border-brand-terracotta/15 bg-gradient-to-b from-[#FDFBF7] via-[#FDFBF7]/45 to-transparent sm:block"
+              />
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 600 150"
+                fill="none"
+                className="pointer-events-none absolute inset-x-3 top-6 hidden h-40 w-[calc(100%-1.5rem)] sm:block"
+              >
+                <path
+                  d="M 28 132 Q 300 -18 572 132"
+                  stroke="#C05621"
+                  strokeOpacity="0.28"
+                  strokeWidth="1.5"
+                  strokeDasharray="5 6"
+                />
+                <circle cx="88" cy="94" r="3.5" fill="#C05621" fillOpacity="0.32" />
+                <circle cx="300" cy="57" r="3.5" fill="#C05621" fillOpacity="0.45" />
+                <circle cx="512" cy="94" r="3.5" fill="#C05621" fillOpacity="0.32" />
+              </svg>
+
+              <ScrollReveal delayMs={60} className="relative h-full">
                 <a
                   href={whatsappStoreUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group min-w-0 flex h-full items-center gap-3 rounded-md border border-border-subtle bg-[#FDFBF7] px-4 py-3.5 transition-colors hover:border-brand-terracotta sm:flex-col sm:items-start sm:justify-between sm:p-5"
+                  className="group relative flex h-full min-w-0 items-center gap-3 rounded-2xl border border-border-subtle bg-[#FDFBF7] px-4 py-4 shadow-sm transition-all duration-300 ease-out hover:border-brand-terracotta hover:shadow-md sm:min-h-[156px] sm:origin-bottom-right sm:-rotate-6 sm:translate-y-12 sm:flex-col sm:items-start sm:justify-between sm:p-5 sm:hover:rotate-0 sm:hover:translate-y-8"
                 >
                   <WhatsAppIcon className="h-5 w-5 shrink-0 text-[#25D366]" />
-                  <div className="min-w-0 w-full sm:mt-3">
+                  <div className="min-w-0 w-full sm:mt-4">
                     <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
                       WhatsApp
                     </p>
@@ -174,15 +199,15 @@ export default function HomePage() {
                 </a>
               </ScrollReveal>
 
-              <ScrollReveal delayMs={140} className="h-full">
+              <ScrollReveal delayMs={140} className="relative z-10 h-full">
                 <a
                   href={PROTOTYPE_CONFIG.instagramUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group min-w-0 flex h-full items-center gap-3 rounded-md border border-border-subtle bg-[#FDFBF7] px-4 py-3.5 transition-colors hover:border-brand-terracotta sm:flex-col sm:items-start sm:justify-between sm:p-5"
+                  className="group relative flex h-full min-w-0 items-center gap-3 rounded-2xl border border-brand-terracotta/30 bg-[#FDFBF7] px-4 py-4 shadow-md transition-all duration-300 ease-out hover:border-brand-terracotta hover:shadow-lg sm:min-h-[156px] sm:-translate-y-4 sm:flex-col sm:items-start sm:justify-between sm:p-5 sm:hover:-translate-y-7"
                 >
                   <Instagram className="h-4 w-4 shrink-0 text-brand-terracotta sm:h-5 sm:w-5" />
-                  <div className="min-w-0 w-full sm:mt-3">
+                  <div className="min-w-0 w-full sm:mt-4">
                     <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
                       Instagram
                     </p>
@@ -193,13 +218,13 @@ export default function HomePage() {
                 </a>
               </ScrollReveal>
 
-              <ScrollReveal delayMs={220} className="h-full">
+              <ScrollReveal delayMs={220} className="relative h-full">
                 <a
                   href={`mailto:${PROTOTYPE_CONFIG.supportEmail}`}
-                  className="group min-w-0 flex h-full items-center gap-3 rounded-md border border-border-subtle bg-[#FDFBF7] px-4 py-3.5 transition-colors hover:border-brand-terracotta sm:flex-col sm:items-start sm:justify-between sm:p-5"
+                  className="group relative flex h-full min-w-0 items-center gap-3 rounded-2xl border border-border-subtle bg-[#FDFBF7] px-4 py-4 shadow-sm transition-all duration-300 ease-out hover:border-brand-terracotta hover:shadow-md sm:min-h-[156px] sm:origin-bottom-left sm:rotate-6 sm:translate-y-12 sm:flex-col sm:items-start sm:justify-between sm:p-5 sm:hover:rotate-0 sm:hover:translate-y-8"
                 >
                   <Mail className="h-4 w-4 shrink-0 text-brand-terracotta sm:h-5 sm:w-5" />
-                  <div className="min-w-0 w-full sm:mt-3">
+                  <div className="min-w-0 w-full sm:mt-4">
                     <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
                       Email
                     </p>

@@ -72,7 +72,7 @@ export function buildWhatsAppEnquiryUrl(
   ).replace(/\/$/, '');
   const productUrl = `${origin}/product/${productSlug}`;
   const optionLine = selectedOption ? ` (${selectedOption})` : '';
-  const message = `Hello Pristine Fashion Closet,\n\nI would like to enquire about the price and availability for:\n*${productTitle}*${optionLine}\nProduct link: ${productUrl}\n\nThank you.`;
+  const message = `Hello Pristine, please how much is this and is it available?\n*${productTitle}*${optionLine}\n${productUrl}`;
   return `https://wa.me/${PROTOTYPE_CONFIG.whatsappNumberRaw}?text=${encodeURIComponent(message)}`;
 }
 
@@ -106,7 +106,7 @@ export function buildWhatsAppOrderMessage(order: Order): string {
     `Fulfillment: ${fulfillmentLine}`,
     `Customer: ${order.customerName} (${order.customerPhone})`,
     '---------------------------',
-    'Please confirm availability and payment details to finalize my order.',
+    'Kindly confirm availability and send account details so I can make payment.',
   ]
     .filter(Boolean)
     .join('\n');

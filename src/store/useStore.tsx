@@ -1,10 +1,12 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
   CATEGORIES,
   COLLECTIONS,
+  DELIVERY_ZONES,
   INITIAL_PROMO_BANNER,
+  PROTOTYPE_CONFIG,
   STORE_PICKUP_LOCATIONS,
 } from '@/data/catalog';
 import { StorefrontBootstrapData } from '@/lib/catalog-service';
@@ -19,6 +21,7 @@ import {
   CartItem,
   Category,
   Collection,
+  DeliveryZone,
   DeliveryZoneId,
   FulfillmentType,
   Order,
@@ -26,6 +29,7 @@ import {
   PromoBannerConfig,
   PublicProduct,
   StorePickupLocation,
+  StoreSettings,
 } from '@/types/commerce';
 
 export const formatNaira = formatNairaCurrency;
@@ -53,6 +57,7 @@ export interface PlaceOrderInput {
   customerEmail?: string;
   fulfillmentType: FulfillmentType;
   deliveryZone?: DeliveryZoneId;
+  pickupLocationId?: string;
   shippingAddress?: {
     street: string;
     city: string;
@@ -79,6 +84,8 @@ interface StoreContextValue {
   collections: Collection[];
   promoBanner: PromoBannerConfig;
   pickupLocations: StorePickupLocation[];
+  deliveryZones: DeliveryZone[];
+  storeSettings: StoreSettings;
 
   publicProducts: PublicProduct[];
   getPublicProductBySlug: (slug: string) => PublicProduct | undefined;
@@ -95,6 +102,7 @@ interface StoreContextValue {
   updateCartQty: (variantId: string, quantity: number) => void;
   removeFromCart: (variantId: string) => void;
   clearCart: () => void;
+  clearCartSilently: () => void;
   toggleWishlist: (productId: string) => void;
   applyPromoCode: (code: string) => Promise<{ ok: boolean; message: string }>;
   removePromoCode: () => void;
@@ -112,7 +120,9 @@ interface StoreContextValue {
   recordRecentOrder: (order: Order) => void;
 
   toast: ToastMessage | null;
+  toasts: ToastMessage[];
   showToast: (text: string, tone?: 'default' | 'success' | 'warning') => void;
+  dismissToast: (id: string) => void;
 }
 
 const StoreContext = createContext<StoreContextValue | null>(null);
@@ -135,7 +145,7 @@ export function StoreProvider({
   const [isCartOpen, setCartOpen] = useState(false);
   const [isSearchOpen, setSearchOpen] = useState(false);
   const [quickBuyProductId, setQuickBuyProductId] = useState<string | null>(null);
-  const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [hydrated, setHydrated] = useState(false);
 
   // Sync if SSR initial props update across navigations
@@ -179,15 +189,19 @@ export function StoreProvider({
     }
   }, [hydrated, cart, wishlist, recentOrders]);
 
-  const showToast = (text: string, tone: 'default' | 'success' | 'warning' = 'default') => {
-    const id = `${Date.now()}-${Math.random()}`;
-    setToast({ id, text, tone });
-    setTimeout(() => {
-      setToast((curr) => (curr?.id === id ? null : curr));
-    }, 3000);
-  };
+  const dismissToast = useCallback((id: string) => {
+    setToasts((prev) => prev.filter((item) => item.id !== id));
+  }, []);
 
-  const refreshCatalog = async () => {
+  const showToast = useCallback((text: string, tone: 'default' | 'success' | 'warning' = 'default') => {
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    setToasts((prev) => [...prev.slice(-3), { id, text, tone }]);
+    window.setTimeout(() => {
+      setToasts((prev) => prev.filter((item) => item.id !== id));
+    }, 4500);
+  }, []);
+
+  const refreshCatalog = useCallback(async () => {
     try {
       const res = await fetch('/api/storefront/bootstrap', { cache: 'no-store' });
       if (!res.ok) return;
@@ -196,7 +210,7 @@ export function StoreProvider({
     } catch {
       // keep existing catalog snapshot
     }
-  };
+  }, []);
 
   const publicProducts = storefront.publicProducts;
   const getPublicProductBySlug = (slug: string) => publicProducts.find((p) => p.slug === slug);
@@ -229,7 +243,7 @@ export function StoreProvider({
       return { ok: false, error: 'Selected variant is out of stock.' };
     }
 
-    const effectivePrice = product.priceState.effectivePrice;
+    const effectivePrice = variant.priceOverride ?? product.priceState.effectivePrice;
     const primaryImage =
       product.images.find((i) => i.isPrimary)?.url ?? product.images[0]?.url ?? '';
 
@@ -286,11 +300,16 @@ export function StoreProvider({
     showToast('Removed item from shopping bag');
   };
 
-  const clearCart = () => {
+  const clearCart = useCallback(() => {
     setCart([]);
     setAppliedPromo(null);
     showToast('Shopping bag cleared');
-  };
+  }, [showToast]);
+
+  const clearCartSilently = useCallback(() => {
+    setCart([]);
+    setAppliedPromo(null);
+  }, []);
 
   const toggleWishlist = (productId: string) => {
     setWishlist((prev) => {
@@ -353,12 +372,12 @@ export function StoreProvider({
 
   const closeQuickBuy = () => setQuickBuyProductId(null);
 
-  const recordRecentOrder = (order: Order) => {
+  const recordRecentOrder = useCallback((order: Order) => {
     setRecentOrders((prev) => {
       const filtered = prev.filter((o) => o.orderNumber !== order.orderNumber);
       return [order, ...filtered];
     });
-  };
+  }, []);
 
   const placeOrder = async (input: PlaceOrderInput): Promise<PlaceOrderResult> => {
     if (cart.length === 0) {
@@ -375,6 +394,7 @@ export function StoreProvider({
           customerEmail: input.customerEmail,
           fulfillmentType: input.fulfillmentType,
           deliveryZone: input.deliveryZone,
+          pickupLocationId: input.pickupLocationId,
           shippingAddress: input.shippingAddress,
           promoCode: appliedPromo?.code ?? null,
           paymentMethod: input.paymentMethod,
@@ -398,6 +418,14 @@ export function StoreProvider({
         return { ok: false, error: data.error ?? 'Could not complete checkout.' };
       }
 
+      if (data.authorizationUrl) {
+        return {
+          ok: true,
+          order: data.order,
+          authorizationUrl: data.authorizationUrl,
+        };
+      }
+
       recordRecentOrder(data.order);
       setCart([]);
       setAppliedPromo(null);
@@ -406,7 +434,6 @@ export function StoreProvider({
       return {
         ok: true,
         order: data.order,
-        authorizationUrl: data.authorizationUrl,
         whatsappUrl: data.whatsappUrl,
       };
     } catch {
@@ -427,6 +454,23 @@ export function StoreProvider({
           storefront.pickupLocations.length > 0
             ? storefront.pickupLocations
             : STORE_PICKUP_LOCATIONS,
+        deliveryZones:
+          storefront.deliveryZones && storefront.deliveryZones.length > 0
+            ? storefront.deliveryZones
+            : DELIVERY_ZONES,
+        storeSettings: storefront.storeSettings ?? {
+          whatsappNumberRaw: PROTOTYPE_CONFIG.whatsappNumberRaw,
+          whatsappDisplay: PROTOTYPE_CONFIG.whatsappDisplay,
+          supportEmail: PROTOTYPE_CONFIG.supportEmail,
+          instagramHandle: PROTOTYPE_CONFIG.instagramHandle,
+          instagramUrl: PROTOTYPE_CONFIG.instagramUrl,
+          storeAddress: PROTOTYPE_CONFIG.storeAddress,
+          deliveryEstimateLagos: PROTOTYPE_CONFIG.deliveryEstimateLagos,
+          deliveryEstimateNationwide: PROTOTYPE_CONFIG.deliveryEstimateNationwide,
+          deliverySummaryShort: PROTOTYPE_CONFIG.deliverySummaryShort,
+          deliveryConditionsNote: PROTOTYPE_CONFIG.deliveryConditionsNote,
+          tickerText: PROTOTYPE_CONFIG.tickerText,
+        },
         publicProducts,
         getPublicProductBySlug,
         refreshCatalog,
@@ -441,6 +485,7 @@ export function StoreProvider({
         updateCartQty,
         removeFromCart,
         clearCart,
+        clearCartSilently,
         toggleWishlist,
         applyPromoCode,
         removePromoCode,
@@ -454,8 +499,10 @@ export function StoreProvider({
         recentOrders,
         placeOrder,
         recordRecentOrder,
-        toast,
+        toast: toasts[toasts.length - 1] ?? null,
+        toasts,
         showToast,
+        dismissToast,
       }}
     >
       {children}

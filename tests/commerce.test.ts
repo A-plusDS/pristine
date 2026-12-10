@@ -1,11 +1,12 @@
 import crypto from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { INITIAL_BRANDS, INITIAL_PRODUCTS } from '@/data/catalog';
-import { validateUploadFile } from '@/lib/cloudinary';
+import { MAX_VIDEO_UPLOAD_BYTES, validateUploadFile, validateVideoUploadFile } from '@/lib/cloudinary';
 import { verifyPaystackSignature } from '@/lib/paystack';
 import {
   formatOrderStatusLabel,
   getAllowedOrderStatuses,
+  isUnpaidOnlineCheckout,
   isValidStatusForFulfillment,
 } from '@/lib/order-statuses';
 import {
@@ -24,14 +25,21 @@ import {
 
 describe('Price visibility redaction security', () => {
   it('strips basePrice and salePrice completely when isPriceVisible is false', () => {
-    const hiddenProduct = INITIAL_PRODUCTS.find((p) => !p.isPriceVisible)!;
+    const hiddenProduct = {
+      ...INITIAL_PRODUCTS.find((p) => !p.isPriceVisible)!,
+      variants: INITIAL_PRODUCTS.find((p) => !p.isPriceVisible)!.variants.map((v, idx) =>
+        idx === 0 ? { ...v, priceOverride: 999_500 } : v
+      ),
+    };
     expect(hiddenProduct).toBeDefined();
 
     const serialized = serializePublicProduct(hiddenProduct, INITIAL_BRANDS);
     expect(serialized.priceState).toEqual({ mode: 'PRICE_ON_REQUEST' });
     expect('basePrice' in serialized).toBe(false);
     expect('salePrice' in serialized).toBe(false);
+    expect(serialized.variants[0]?.priceOverride).toBeUndefined();
     expect(JSON.stringify(serialized)).not.toContain(String(hiddenProduct.basePrice));
+    expect(JSON.stringify(serialized)).not.toContain('999500');
   });
 
   it('exposes effectivePrice using salePrice when present on visible products', () => {
@@ -55,14 +63,14 @@ describe('Dynamic brand normalization', () => {
 });
 
 describe('Server-side promo and order total calculations', () => {
-  it('calculates percentage discount and shipping fee accurately', () => {
+  it('calculates percentage discount and shipping fee accurately across approved delivery zones', () => {
     const totals = calculateServerOrderTotals({
       items: [
         { unitPrice: 48000, quantity: 1 },
         { unitPrice: 28500, quantity: 1 },
       ],
       fulfillmentType: 'HOME_DELIVERY',
-      deliveryZone: 'lagos-island',
+      deliveryZone: 'within-lekki',
       promo: {
         discountType: 'PERCENTAGE',
         value: 10,
@@ -77,6 +85,15 @@ describe('Server-side promo and order total calculations', () => {
     expect(totals.discountAmount).toBe(7650);
     expect(totals.shippingFee).toBe(3500);
     expect(totals.totalAmount).toBe(72350);
+
+    const outskirtsTotals = calculateServerOrderTotals({
+      items: [{ unitPrice: 20000, quantity: 1 }],
+      fulfillmentType: 'HOME_DELIVERY',
+      deliveryZone: 'outskirts-of-mainland',
+      promo: null,
+    });
+    expect(outskirtsTotals.shippingFee).toBe(8000);
+    expect(outskirtsTotals.totalAmount).toBe(28000);
   });
 
   it('applies free shipping promo and store pickup zero fee', () => {
@@ -119,6 +136,14 @@ describe('Cloudinary upload validation & WhatsApp formatter', () => {
     expect(validateUploadFile({ type: 'image/svg+xml', size: 1024 }).ok).toBe(false);
     expect(validateUploadFile({ type: 'image/jpeg', size: 10 * 1024 * 1024 }).ok).toBe(false);
     expect(validateUploadFile({ type: 'image/webp', size: 512_000 }).ok).toBe(true);
+  });
+
+  it('validates product video clips up to 50 MB (MP4, MOV, WebM)', () => {
+    expect(validateVideoUploadFile({ type: 'video/mp4', size: 12 * 1024 * 1024, name: 'fit.mp4' }).ok).toBe(true);
+    expect(validateVideoUploadFile({ type: 'video/quicktime', size: 18 * 1024 * 1024, name: 'clip.mov' }).ok).toBe(true);
+    expect(validateVideoUploadFile({ type: '', size: 1024, name: 'iphone.MOV' }).ok).toBe(true);
+    expect(validateVideoUploadFile({ type: 'video/avi', size: 1024, name: 'clip.avi' }).ok).toBe(false);
+    expect(validateVideoUploadFile({ type: 'video/mp4', size: MAX_VIDEO_UPLOAD_BYTES + 1, name: 'big.mp4' }).ok).toBe(false);
   });
 
   it('formats WhatsApp-assisted order summary cleanly', () => {
@@ -225,5 +250,14 @@ describe('Fulfillment-aware order statuses', () => {
     expect(isValidStatusForFulfillment('STORE_PICKUP', 'SHIPPED')).toBe(false);
     expect(formatOrderStatusLabel('DELIVERED', 'STORE_PICKUP')).toBe('PICKED UP');
     expect(formatOrderStatusLabel('DELIVERED', 'HOME_DELIVERY')).toBe('DELIVERED');
+  });
+
+  it('flags unpaid Paystack checkouts while keeping paid and WhatsApp orders visible', () => {
+    expect(isUnpaidOnlineCheckout({ paymentMethod: 'PAYSTACK', paymentStatus: 'UNPAID' })).toBe(true);
+    expect(isUnpaidOnlineCheckout({ paymentMethod: 'PAYSTACK', paymentStatus: 'PENDING' })).toBe(true);
+    expect(isUnpaidOnlineCheckout({ paymentMethod: 'PAYSTACK', paymentStatus: 'FAILED' })).toBe(true);
+    expect(isUnpaidOnlineCheckout({ paymentMethod: 'PAYSTACK', paymentStatus: 'COMPLETED' })).toBe(false);
+    expect(isUnpaidOnlineCheckout({ paymentMethod: 'PAYSTACK', paymentStatus: 'REFUNDED' })).toBe(false);
+    expect(isUnpaidOnlineCheckout({ paymentMethod: 'WHATSAPP_ASSISTED', paymentStatus: 'UNPAID' })).toBe(false);
   });
 });

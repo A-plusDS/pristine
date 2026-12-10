@@ -24,14 +24,17 @@ export default function OrderConfirmationPage() {
   const params = useParams<{ orderNumber: string }>();
   const searchParams = useSearchParams();
   const orderNumber = params?.orderNumber ?? '';
-  const { recentOrders, recordRecentOrder } = useStore();
+  const { recentOrders, recordRecentOrder, clearCartSilently, refreshCatalog } = useStore();
 
+  const isPaystackCallback =
+    searchParams.get('gateway') === 'paystack' && Boolean(searchParams.get('reference'));
   const cached = recentOrders.find((o) => o.orderNumber === orderNumber) ?? null;
-  const [order, setOrder] = useState<Order | null>(cached);
-  const [loading, setLoading] = useState(!cached);
+  const [order, setOrder] = useState<Order | null>(isPaystackCallback ? null : cached);
+  const [loading, setLoading] = useState(!cached || isPaystackCallback);
   const [needsPhone, setNeedsPhone] = useState(false);
   const [phoneInput, setPhoneInput] = useState('');
   const [verifyError, setVerifyError] = useState<string | null>(null);
+  const [paymentIncompleteMsg, setPaymentIncompleteMsg] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -39,15 +42,28 @@ export default function OrderConfirmationPage() {
     const gateway = searchParams.get('gateway');
 
     async function load() {
+      let gatewayIncompleteStatus: string | null = null;
+
       if (gateway === 'paystack' && ref) {
         try {
           const vRes = await fetch(`/api/paystack/verify?reference=${encodeURIComponent(ref)}`);
-          const vData = (await vRes.json()) as { ok?: boolean; order?: Order };
+          const vData = (await vRes.json()) as {
+            ok?: boolean;
+            status?: string;
+            order?: Order;
+          };
           if (active && vData.ok && vData.order) {
             setOrder(vData.order);
             recordRecentOrder(vData.order);
+            if (vData.order.paymentStatus === 'COMPLETED') {
+              clearCartSilently();
+              void refreshCatalog();
+            }
             setLoading(false);
             return;
+          }
+          if (!vData.ok && vData.status) {
+            gatewayIncompleteStatus = vData.status;
           }
         } catch {
           // continue to lookup
@@ -63,8 +79,25 @@ export default function OrderConfirmationPage() {
         if (res.ok) {
           const data = (await res.json()) as { ok?: boolean; order?: Order };
           if (data.ok && data.order) {
-            setOrder(data.order);
-            recordRecentOrder(data.order);
+            const isIncompleteGatewayOrder =
+              data.order.paymentMethod !== 'WHATSAPP_ASSISTED' &&
+              data.order.paymentStatus !== 'COMPLETED';
+
+            if (isIncompleteGatewayOrder) {
+              setPaymentIncompleteMsg(
+                gatewayIncompleteStatus
+                  ? `Paystack reported this payment as "${gatewayIncompleteStatus}". Your shopping bag is still saved so you can try again.`
+                  : 'Your payment has not been completed yet. Your shopping bag is still saved if you would like to complete checkout.'
+              );
+              setOrder(null);
+            } else {
+              setOrder(data.order);
+              recordRecentOrder(data.order);
+              if (data.order.paymentStatus === 'COMPLETED') {
+                clearCartSilently();
+                void refreshCatalog();
+              }
+            }
             setNeedsPhone(false);
           }
         } else if (res.status === 403) {
@@ -81,7 +114,7 @@ export default function OrderConfirmationPage() {
     return () => {
       active = false;
     };
-  }, [orderNumber, searchParams, recordRecentOrder]);
+  }, [orderNumber, searchParams, recordRecentOrder, clearCartSilently, refreshCatalog]);
 
   const handlePhoneVerify = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -140,6 +173,38 @@ export default function OrderConfirmationPage() {
               View Order Details
             </button>
           </form>
+        </div>
+      </div>
+    );
+  }
+
+  if (paymentIncompleteMsg && !order) {
+    return (
+      <div className="mx-auto max-w-lg px-4 py-16 text-center">
+        <div className="rounded-md border border-border-subtle bg-white p-7 shadow-sm">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-brand-burnt-orange">
+            Payment Incomplete
+          </p>
+          <h1 className="mt-1 font-display text-xl font-bold text-brand-charcoal">
+            We haven&apos;t received payment for #{orderNumber}
+          </h1>
+          <p className="mt-2 text-xs leading-relaxed text-ink-secondary">
+            {paymentIncompleteMsg}
+          </p>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <Link
+              href="/checkout"
+              className="inline-flex h-11 items-center rounded-md bg-brand-terracotta px-6 text-xs font-semibold uppercase tracking-[0.12em] text-white hover:bg-brand-burnt-orange"
+            >
+              Return to Checkout
+            </Link>
+            <Link
+              href="/shop"
+              className="inline-flex h-11 items-center rounded-md border border-border-default bg-white px-5 text-xs font-semibold uppercase tracking-[0.12em] text-brand-charcoal hover:border-brand-charcoal"
+            >
+              Continue Shopping
+            </Link>
+          </div>
         </div>
       </div>
     );

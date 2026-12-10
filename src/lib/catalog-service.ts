@@ -1,14 +1,18 @@
 import {
   CATEGORIES,
   COLLECTIONS,
+  DELIVERY_ZONES,
   INITIAL_BRANDS,
   INITIAL_CUSTOMERS,
   INITIAL_ORDERS,
   INITIAL_PRODUCTS,
   INITIAL_PROMO_BANNER,
   INITIAL_PROMO_CODES,
+  PROTOTYPE_CONFIG,
   STORE_PICKUP_LOCATIONS,
 } from '@/data/catalog';
+import { releaseExpiredInventoryHolds } from '@/lib/inventory-holds';
+import { isUnpaidOnlineCheckout } from '@/lib/order-statuses';
 import { isDatabaseConfigured, prisma } from '@/lib/prisma';
 import {
   AdminProduct,
@@ -18,6 +22,7 @@ import {
   Collection,
   CollectionSlug,
   CustomerRecord,
+  DeliveryZone,
   DeliveryZoneId,
   FulfillmentType,
   Order,
@@ -29,7 +34,22 @@ import {
   PublicProduct,
   serializePublicProduct,
   StorePickupLocation,
+  StoreSettings,
 } from '@/types/commerce';
+
+export const DEFAULT_STORE_SETTINGS: StoreSettings = {
+  whatsappNumberRaw: PROTOTYPE_CONFIG.whatsappNumberRaw,
+  whatsappDisplay: PROTOTYPE_CONFIG.whatsappDisplay,
+  supportEmail: PROTOTYPE_CONFIG.supportEmail,
+  instagramHandle: PROTOTYPE_CONFIG.instagramHandle,
+  instagramUrl: PROTOTYPE_CONFIG.instagramUrl,
+  storeAddress: PROTOTYPE_CONFIG.storeAddress,
+  deliveryEstimateLagos: PROTOTYPE_CONFIG.deliveryEstimateLagos,
+  deliveryEstimateNationwide: PROTOTYPE_CONFIG.deliveryEstimateNationwide,
+  deliverySummaryShort: PROTOTYPE_CONFIG.deliverySummaryShort,
+  deliveryConditionsNote: PROTOTYPE_CONFIG.deliveryConditionsNote,
+  tickerText: PROTOTYPE_CONFIG.tickerText,
+};
 
 export interface StorefrontBootstrapData {
   mode: 'database' | 'seed-fallback';
@@ -40,6 +60,8 @@ export interface StorefrontBootstrapData {
   publicProducts: PublicProduct[];
   promoBanner: PromoBannerConfig;
   pickupLocations: StorePickupLocation[];
+  deliveryZones: DeliveryZone[];
+  storeSettings: StoreSettings;
 }
 
 export interface AdminBootstrapData {
@@ -52,6 +74,66 @@ export interface AdminBootstrapData {
   customers: CustomerRecord[];
   promoBanner: PromoBannerConfig;
   promoCodes: PromoCode[];
+  pickupLocations: StorePickupLocation[];
+  deliveryZones: DeliveryZone[];
+  storeSettings: StoreSettings;
+}
+
+export function mapPrismaDeliveryZone(z: {
+  id: string;
+  slug: string;
+  name: string;
+  areasCovered: string;
+  fee: { toNumber: () => number } | number;
+  etaNote: string;
+  displayOrder: number;
+  isActive: boolean;
+}): DeliveryZone {
+  const sampleFee = typeof z.fee === 'number' ? z.fee : z.fee.toNumber();
+  return {
+    id: z.id,
+    slug: z.slug,
+    name: z.name,
+    areasCovered: z.areasCovered,
+    label: z.areasCovered ? `${z.name} (${z.areasCovered})` : z.name,
+    etaNote: z.etaNote,
+    sampleFee,
+    displayOrder: z.displayOrder,
+    isActive: z.isActive,
+  };
+}
+
+function mapPrismaStoreSettings(
+  s: {
+    id: string;
+    whatsappNumberRaw: string;
+    whatsappDisplay: string;
+    supportEmail: string;
+    instagramHandle: string;
+    instagramUrl: string;
+    storeAddress: string;
+    deliveryEstimateLagos: string;
+    deliveryEstimateNationwide: string;
+    deliverySummaryShort: string;
+    deliveryConditionsNote: string;
+    tickerText: string;
+  } | null
+): StoreSettings {
+  if (!s) return DEFAULT_STORE_SETTINGS;
+  return {
+    id: s.id,
+    whatsappNumberRaw: s.whatsappNumberRaw,
+    whatsappDisplay: s.whatsappDisplay,
+    supportEmail: s.supportEmail,
+    instagramHandle: s.instagramHandle,
+    instagramUrl: s.instagramUrl,
+    storeAddress: s.storeAddress,
+    deliveryEstimateLagos: s.deliveryEstimateLagos,
+    deliveryEstimateNationwide: s.deliveryEstimateNationwide,
+    deliverySummaryShort: s.deliverySummaryShort,
+    deliveryConditionsNote: s.deliveryConditionsNote,
+    tickerText: s.tickerText,
+  };
 }
 
 function mapPrismaBrand(b: {
@@ -110,6 +192,7 @@ function mapPrismaProduct(p: {
     size: string;
     colorName: string;
     colorHex: string;
+    priceOverride: { toNumber: () => number } | number | null;
     stockQuantity: number;
     lowStockThreshold: number;
     isActive: boolean;
@@ -153,6 +236,10 @@ function mapPrismaProduct(p: {
       size: v.size,
       colorName: v.colorName,
       colorHex: v.colorHex,
+      priceOverride:
+        v.priceOverride !== null && v.priceOverride !== undefined
+          ? toNum(v.priceOverride)
+          : undefined,
       stockQuantity: v.stockQuantity,
       lowStockThreshold: v.lowStockThreshold,
       isActive: v.isActive,
@@ -256,27 +343,44 @@ export async function getStorefrontBootstrap(): Promise<StorefrontBootstrapData>
       publicProducts,
       promoBanner: INITIAL_PROMO_BANNER,
       pickupLocations: STORE_PICKUP_LOCATIONS,
+      deliveryZones: DELIVERY_ZONES,
+      storeSettings: DEFAULT_STORE_SETTINGS,
     };
   }
 
-  const [dbBrands, dbCategories, dbCollections, dbProducts, dbBanner, dbPickups] =
-    await Promise.all([
-      prisma.brand.findMany({ orderBy: { name: 'asc' } }),
-      prisma.category.findMany({ where: { isActive: true }, orderBy: { displayOrder: 'asc' } }),
-      prisma.collection.findMany({ orderBy: { createdAt: 'asc' } }),
-      prisma.product.findMany({
-        where: { isPublished: true },
-        orderBy: { createdAt: 'desc' },
-        include: {
-          category: { select: { slug: true } },
-          collections: { include: { collection: { select: { slug: true } } } },
-          images: { orderBy: { displayOrder: 'asc' } },
-          variants: { where: { isActive: true }, orderBy: { createdAt: 'asc' } },
-        },
-      }),
-      prisma.promoBanner.findFirst(),
-      prisma.storePickupLocation.findMany({ where: { isActive: true } }),
-    ]);
+  await releaseExpiredInventoryHolds().catch(() => 0);
+
+  const [
+    dbBrands,
+    dbCategories,
+    dbCollections,
+    dbProducts,
+    dbBanner,
+    dbPickups,
+    dbZones,
+    dbSettings,
+  ] = await Promise.all([
+    prisma.brand.findMany({ orderBy: { name: 'asc' } }),
+    prisma.category.findMany({ where: { isActive: true }, orderBy: { displayOrder: 'asc' } }),
+    prisma.collection.findMany({ orderBy: { createdAt: 'asc' } }),
+    prisma.product.findMany({
+      where: { isPublished: true },
+      orderBy: { createdAt: 'desc' },
+      include: {
+        category: { select: { slug: true } },
+        collections: { include: { collection: { select: { slug: true } } } },
+        images: { orderBy: { displayOrder: 'asc' } },
+        variants: { where: { isActive: true }, orderBy: { createdAt: 'asc' } },
+      },
+    }),
+    prisma.promoBanner.findFirst(),
+    prisma.storePickupLocation.findMany({ where: { isActive: true } }),
+    prisma.deliveryZone.findMany({
+      where: { isActive: true },
+      orderBy: [{ displayOrder: 'asc' }, { name: 'asc' }],
+    }),
+    prisma.storeSettings.findFirst(),
+  ]);
 
   const brands = dbBrands.map(mapPrismaBrand);
   const publicProducts = dbProducts
@@ -340,8 +444,11 @@ export async function getStorefrontBootstrap(): Promise<StorefrontBootstrapData>
             phoneContact: loc.phoneContact,
             operatingHours: loc.operatingHours,
             pickupInstructions: loc.pickupInstructions,
+            isActive: loc.isActive,
           }))
         : STORE_PICKUP_LOCATIONS,
+    deliveryZones: dbZones.length > 0 ? dbZones.map(mapPrismaDeliveryZone) : DELIVERY_ZONES,
+    storeSettings: mapPrismaStoreSettings(dbSettings),
   };
 }
 
@@ -357,36 +464,55 @@ export async function getAdminBootstrap(): Promise<AdminBootstrapData> {
       customers: INITIAL_CUSTOMERS,
       promoBanner: INITIAL_PROMO_BANNER,
       promoCodes: INITIAL_PROMO_CODES,
+      pickupLocations: STORE_PICKUP_LOCATIONS,
+      deliveryZones: DELIVERY_ZONES,
+      storeSettings: DEFAULT_STORE_SETTINGS,
     };
   }
 
-  const [dbBrands, dbCategories, dbCollections, dbProducts, dbOrders, dbBanner, dbCoupons] =
-    await Promise.all([
-      prisma.brand.findMany({ orderBy: { name: 'asc' } }),
-      prisma.category.findMany({ orderBy: { displayOrder: 'asc' } }),
-      prisma.collection.findMany({ orderBy: { createdAt: 'asc' } }),
-      prisma.product.findMany({
-        orderBy: { createdAt: 'desc' },
-        include: {
-          category: { select: { slug: true } },
-          collections: { include: { collection: { select: { slug: true } } } },
-          images: { orderBy: { displayOrder: 'asc' } },
-          variants: { orderBy: { createdAt: 'asc' } },
-        },
-      }),
-      prisma.order.findMany({
-        orderBy: { createdAt: 'desc' },
-        include: { items: true },
-      }),
-      prisma.promoBanner.findFirst(),
-      prisma.coupon.findMany({ orderBy: { code: 'asc' } }),
-    ]);
+  await releaseExpiredInventoryHolds().catch(() => 0);
+
+  const [
+    dbBrands,
+    dbCategories,
+    dbCollections,
+    dbProducts,
+    dbOrders,
+    dbBanner,
+    dbCoupons,
+    dbPickups,
+    dbZones,
+    dbSettings,
+  ] = await Promise.all([
+    prisma.brand.findMany({ orderBy: { name: 'asc' } }),
+    prisma.category.findMany({ orderBy: { displayOrder: 'asc' } }),
+    prisma.collection.findMany({ orderBy: { createdAt: 'asc' } }),
+    prisma.product.findMany({
+      orderBy: { createdAt: 'desc' },
+      include: {
+        category: { select: { slug: true } },
+        collections: { include: { collection: { select: { slug: true } } } },
+        images: { orderBy: { displayOrder: 'asc' } },
+        variants: { orderBy: { createdAt: 'asc' } },
+      },
+    }),
+    prisma.order.findMany({
+      orderBy: { createdAt: 'desc' },
+      include: { items: true },
+    }),
+    prisma.promoBanner.findFirst(),
+    prisma.coupon.findMany({ orderBy: { code: 'asc' } }),
+    prisma.storePickupLocation.findMany({ orderBy: { name: 'asc' } }),
+    prisma.deliveryZone.findMany({ orderBy: [{ displayOrder: 'asc' }, { name: 'asc' }] }),
+    prisma.storeSettings.findFirst(),
+  ]);
 
   const orders = dbOrders.map(mapPrismaOrder);
 
-  // Derive phone-first customer directory directly from orders
+  // Derive phone-first customer directory only from confirmed/paid/WhatsApp orders
   const custMap = new Map<string, CustomerRecord>();
   for (const o of orders) {
+    if (isUnpaidOnlineCheckout(o)) continue;
     const key = o.customerPhone.replace(/\D/g, '') || o.customerName.toLowerCase();
     const existing = custMap.get(key);
     if (!existing) {
@@ -459,5 +585,21 @@ export async function getAdminBootstrap(): Promise<AdminBootstrapData> {
       isActive: c.isActive,
       description: c.description,
     })),
+    pickupLocations:
+      dbPickups.length > 0
+        ? dbPickups.map((loc) => ({
+            id: loc.id,
+            name: loc.name,
+            streetAddress: loc.streetAddress,
+            city: loc.city,
+            state: loc.state,
+            phoneContact: loc.phoneContact,
+            operatingHours: loc.operatingHours,
+            pickupInstructions: loc.pickupInstructions,
+            isActive: loc.isActive,
+          }))
+        : STORE_PICKUP_LOCATIONS,
+    deliveryZones: dbZones.length > 0 ? dbZones.map(mapPrismaDeliveryZone) : DELIVERY_ZONES,
+    storeSettings: mapPrismaStoreSettings(dbSettings),
   };
 }

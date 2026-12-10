@@ -2,11 +2,13 @@ import { PrismaClient, Prisma } from '@prisma/client';
 import {
   CATEGORIES,
   COLLECTIONS,
+  DELIVERY_ZONES,
   INITIAL_BRANDS,
   INITIAL_ORDERS,
   INITIAL_PRODUCTS,
   INITIAL_PROMO_BANNER,
   INITIAL_PROMO_CODES,
+  PROTOTYPE_CONFIG,
   STORE_PICKUP_LOCATIONS,
 } from '../src/data/catalog';
 import { normalizeBrandName } from '../src/types/commerce';
@@ -105,6 +107,51 @@ async function main() {
         },
       });
     }
+  }
+
+  // 4b. Approved Delivery Zones & Charges
+  for (const [idx, zone] of DELIVERY_ZONES.entries()) {
+    const slug = zone.slug ?? zone.id;
+    await prisma.deliveryZone.upsert({
+      where: { slug },
+      update: {
+        name: zone.name ?? zone.label,
+        areasCovered: zone.areasCovered ?? '',
+        fee: new Prisma.Decimal(zone.sampleFee),
+        etaNote: zone.etaNote,
+        displayOrder: zone.displayOrder ?? idx + 1,
+        isActive: zone.isActive ?? true,
+      },
+      create: {
+        slug,
+        name: zone.name ?? zone.label,
+        areasCovered: zone.areasCovered ?? '',
+        fee: new Prisma.Decimal(zone.sampleFee),
+        etaNote: zone.etaNote,
+        displayOrder: zone.displayOrder ?? idx + 1,
+        isActive: zone.isActive ?? true,
+      },
+    });
+  }
+
+  // 4c. Store Settings singleton
+  const existingSettings = await prisma.storeSettings.findFirst();
+  if (!existingSettings) {
+    await prisma.storeSettings.create({
+      data: {
+        whatsappNumberRaw: PROTOTYPE_CONFIG.whatsappNumberRaw,
+        whatsappDisplay: PROTOTYPE_CONFIG.whatsappDisplay,
+        supportEmail: PROTOTYPE_CONFIG.supportEmail,
+        instagramHandle: PROTOTYPE_CONFIG.instagramHandle,
+        instagramUrl: PROTOTYPE_CONFIG.instagramUrl,
+        storeAddress: PROTOTYPE_CONFIG.storeAddress,
+        deliveryEstimateLagos: PROTOTYPE_CONFIG.deliveryEstimateLagos,
+        deliveryEstimateNationwide: PROTOTYPE_CONFIG.deliveryEstimateNationwide,
+        deliverySummaryShort: PROTOTYPE_CONFIG.deliverySummaryShort,
+        deliveryConditionsNote: PROTOTYPE_CONFIG.deliveryConditionsNote,
+        tickerText: PROTOTYPE_CONFIG.tickerText,
+      },
+    });
   }
 
   // 5. Promo Banner

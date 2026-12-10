@@ -10,9 +10,10 @@ import { ScrollReveal } from './ScrollReveal';
 import { WhatsAppIcon } from './WhatsAppIcon';
 
 export function Footer() {
-  const { categories, pickupLocations } = useStore();
+  const { categories, pickupLocations, storeSettings } = useStore();
   const flagship = pickupLocations[0];
-  const whatsappGeneralUrl = `https://wa.me/${PROTOTYPE_CONFIG.whatsappNumberRaw}?text=${encodeURIComponent(
+  const waNum = storeSettings.whatsappNumberRaw || PROTOTYPE_CONFIG.whatsappNumberRaw;
+  const whatsappGeneralUrl = `https://wa.me/${waNum}?text=${encodeURIComponent(
     "Hello Pristine, please I'm on your website and need some assistance."
   )}`;
 
@@ -38,7 +39,7 @@ export function Footer() {
                 WhatsApp Concierge
               </a>
               <a
-                href={PROTOTYPE_CONFIG.instagramUrl}
+                href={storeSettings.instagramUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Pristine Fashion Closet on Instagram"
@@ -111,36 +112,36 @@ export function Footer() {
               <li className="flex items-start gap-2.5">
                 <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-terracotta" />
                 <span>
-                  {flagship?.streetAddress ?? PROTOTYPE_CONFIG.storeAddress}, {flagship?.city ?? 'Lagos'}
+                  {flagship?.streetAddress ?? storeSettings.storeAddress}, {flagship?.city ?? 'Lagos'}
                   <span className="mt-1 block text-[11px] text-white/50">
-                    Est. Delivery: 24–48 hrs Lagos · 48–72 hrs Nationwide
+                    {storeSettings.deliverySummaryShort}
                   </span>
                 </span>
               </li>
               <li className="flex items-center gap-2.5">
                 <Phone className="h-3.5 w-3.5 shrink-0 text-brand-terracotta" />
                 <a href={whatsappGeneralUrl} className="hover:text-white">
-                  {PROTOTYPE_CONFIG.whatsappDisplay}
+                  {storeSettings.whatsappDisplay}
                 </a>
               </li>
               <li className="flex items-center gap-2.5">
                 <Mail className="h-3.5 w-3.5 shrink-0 text-brand-terracotta" />
                 <a
-                  href={`mailto:${PROTOTYPE_CONFIG.supportEmail}`}
+                  href={`mailto:${storeSettings.supportEmail}`}
                   className="break-all hover:text-white"
                 >
-                  {PROTOTYPE_CONFIG.supportEmail}
+                  {storeSettings.supportEmail}
                 </a>
               </li>
               <li className="flex items-center gap-2.5">
                 <Instagram className="h-3.5 w-3.5 shrink-0 text-brand-terracotta" />
                 <a
-                  href={PROTOTYPE_CONFIG.instagramUrl}
+                  href={storeSettings.instagramUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="hover:text-white"
                 >
-                  {PROTOTYPE_CONFIG.instagramHandle}
+                  {storeSettings.instagramHandle}
                 </a>
               </li>
             </ul>

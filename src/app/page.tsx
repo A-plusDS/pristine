@@ -13,7 +13,7 @@ import { PROTOTYPE_CONFIG } from '@/data/catalog';
 import { useStore } from '@/store/useStore';
 
 export default function HomePage() {
-  const { publicProducts, pickupLocations } = useStore();
+  const { publicProducts, pickupLocations, storeSettings } = useStore();
 
   const newArrivals = useMemo(
     () => publicProducts.filter((p) => p.collections.includes('new-arrivals')).slice(0, 4),
@@ -22,14 +22,15 @@ export default function HomePage() {
 
   const flagship = pickupLocations[0];
   const directionsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-    `${flagship?.streetAddress ?? PROTOTYPE_CONFIG.storeAddress}, ${flagship?.city ?? 'Lagos'}, ${
+    `${flagship?.streetAddress ?? storeSettings.storeAddress}, ${flagship?.city ?? 'Lagos'}, ${
       flagship?.state ?? 'Lagos'
     }`
   )}`;
-  const whatsappStoreUrl = `https://wa.me/${PROTOTYPE_CONFIG.whatsappNumberRaw}?text=${encodeURIComponent(
+  const waNum = storeSettings.whatsappNumberRaw || PROTOTYPE_CONFIG.whatsappNumberRaw;
+  const whatsappStoreUrl = `https://wa.me/${waNum}?text=${encodeURIComponent(
     'Hello Pristine, please I need help with sizing and placing an order.'
   )}`;
-  const whatsappVisitUrl = `https://wa.me/${PROTOTYPE_CONFIG.whatsappNumberRaw}?text=${encodeURIComponent(
+  const whatsappVisitUrl = `https://wa.me/${waNum}?text=${encodeURIComponent(
     "Hello Pristine, please are you open today? I'd like to stop by your Lekki store."
   )}`;
 
@@ -107,7 +108,7 @@ export default function HomePage() {
 
             <div className="mt-4 flex items-start gap-2 text-xs font-medium text-brand-charcoal sm:text-sm">
               <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-brand-terracotta" />
-              <span>{PROTOTYPE_CONFIG.storeAddress}</span>
+              <span>{storeSettings.storeAddress}</span>
             </div>
 
             <div className="mt-5 flex flex-wrap items-center gap-2.5 sm:mt-6 sm:gap-3">
@@ -150,10 +151,7 @@ export default function HomePage() {
               </p>
               <div className="mt-4 inline-flex items-center gap-2 rounded-md bg-surface-warm px-3.5 py-2 text-[11px] text-ink-secondary sm:text-xs">
                 <Truck className="h-3.5 w-3.5 shrink-0 text-brand-terracotta" />
-                <span>
-                  Est. delivery: <strong className="text-brand-charcoal">24–48 hrs</strong> Lagos ·{' '}
-                  <strong className="text-brand-charcoal">48–72 hrs</strong> nationwide
-                </span>
+                <span>{storeSettings.deliverySummaryShort}</span>
               </div>
             </ScrollReveal>
 
@@ -193,7 +191,7 @@ export default function HomePage() {
                       WhatsApp
                     </p>
                     <p className="mt-0.5 text-xs font-semibold text-brand-charcoal group-hover:text-brand-terracotta sm:text-[13px]">
-                      {PROTOTYPE_CONFIG.whatsappDisplay}
+                      {storeSettings.whatsappDisplay}
                     </p>
                   </div>
                 </a>
@@ -201,7 +199,7 @@ export default function HomePage() {
 
               <ScrollReveal delayMs={140} className="relative z-10 h-full">
                 <a
-                  href={PROTOTYPE_CONFIG.instagramUrl}
+                  href={storeSettings.instagramUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="group relative flex h-full min-w-0 items-center gap-3 rounded-2xl border border-brand-terracotta/30 bg-[#FDFBF7] px-4 py-4 shadow-md transition-all duration-300 ease-out hover:border-brand-terracotta hover:shadow-lg sm:min-h-[156px] sm:-translate-y-4 sm:flex-col sm:items-start sm:justify-between sm:p-5 sm:hover:-translate-y-7"
@@ -212,7 +210,7 @@ export default function HomePage() {
                       Instagram
                     </p>
                     <p className="mt-0.5 truncate text-xs font-semibold text-brand-charcoal group-hover:text-brand-terracotta sm:text-[13px]">
-                      {PROTOTYPE_CONFIG.instagramHandle}
+                      {storeSettings.instagramHandle}
                     </p>
                   </div>
                 </a>
@@ -220,7 +218,7 @@ export default function HomePage() {
 
               <ScrollReveal delayMs={220} className="relative h-full">
                 <a
-                  href={`mailto:${PROTOTYPE_CONFIG.supportEmail}`}
+                  href={`mailto:${storeSettings.supportEmail}`}
                   className="group relative flex h-full min-w-0 items-center gap-3 rounded-2xl border border-border-subtle bg-[#FDFBF7] px-4 py-4 shadow-sm transition-all duration-300 ease-out hover:border-brand-terracotta hover:shadow-md sm:min-h-[156px] sm:origin-bottom-left sm:rotate-6 sm:translate-y-12 sm:flex-col sm:items-start sm:justify-between sm:p-5 sm:hover:rotate-0 sm:hover:translate-y-8"
                 >
                   <Mail className="h-4 w-4 shrink-0 text-brand-terracotta sm:h-5 sm:w-5" />
@@ -229,7 +227,7 @@ export default function HomePage() {
                       Email
                     </p>
                     <p className="mt-0.5 break-all text-xs font-semibold text-brand-charcoal group-hover:text-brand-terracotta sm:text-[13px]">
-                      {PROTOTYPE_CONFIG.supportEmail}
+                      {storeSettings.supportEmail}
                     </p>
                   </div>
                 </a>

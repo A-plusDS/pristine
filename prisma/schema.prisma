@@ -258,6 +258,40 @@ model StorePickupLocation {
   @@map("store_pickup_locations")
 }
 
+model DeliveryZone {
+  id           String   @id @default(uuid()) @db.Uuid
+  slug         String   @unique @db.VarChar(80)
+  name         String   @db.VarChar(120)
+  areasCovered String   @default("") @map("areas_covered")
+  fee          Decimal  @db.Decimal(12, 2)
+  etaNote      String   @default("Estimated 24–48 hours") @map("eta_note") @db.VarChar(160)
+  displayOrder Int      @default(0) @map("display_order")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz()
+
+  @@index([displayOrder])
+  @@map("delivery_zones")
+}
+
+model StoreSettings {
+  id                        String   @id @default(uuid()) @db.Uuid
+  whatsappNumberRaw         String   @map("whatsapp_number_raw") @db.VarChar(40)
+  whatsappDisplay           String   @map("whatsapp_display") @db.VarChar(60)
+  supportEmail              String   @map("support_email") @db.VarChar(255)
+  instagramHandle           String   @map("instagram_handle") @db.VarChar(100)
+  instagramUrl              String   @map("instagram_url")
+  storeAddress              String   @map("store_address")
+  deliveryEstimateLagos     String   @map("delivery_estimate_lagos")
+  deliveryEstimateNationwide String  @map("delivery_estimate_nationwide")
+  deliverySummaryShort      String   @map("delivery_summary_short")
+  deliveryConditionsNote    String   @default("") @map("delivery_conditions_note")
+  tickerText                String   @map("ticker_text")
+  updatedAt                 DateTime @updatedAt @map("updated_at") @db.Timestamptz()
+
+  @@map("store_settings")
+}
+
 model Cart {
   id        String   @id @default(uuid()) @db.Uuid
   userId    String?  @map("user_id") @db.Uuid

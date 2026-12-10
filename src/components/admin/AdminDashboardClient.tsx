@@ -26,6 +26,7 @@ import {
   Printer,
   ShoppingBag,
   Trash2,
+  Truck,
   Upload,
   Users,
   Volume2,
@@ -33,7 +34,9 @@ import {
 } from 'lucide-react';
 import { BrandLogo } from '@/components/BrandLogo';
 import { WhatsAppIcon } from '@/components/WhatsAppIcon';
+import { CategoriesManagerPanel } from '@/components/admin/CategoriesManagerPanel';
 import { ProductEditorModal } from '@/components/admin/ProductEditorModal';
+import { StoreSettingsPanel } from '@/components/admin/StoreSettingsPanel';
 import {
   playOrderChime,
   primeOrderAlertAudio,
@@ -47,9 +50,11 @@ import {
   ALL_ORDER_STATUSES,
   formatOrderStatusLabel,
   getAllowedOrderStatuses,
+  isUnpaidOnlineCheckout,
 } from '@/lib/order-statuses';
 import { buildBuyerPackingSlipWhatsAppUrl } from '@/lib/pricing';
 import { createSupabaseBrowserClient, isSupabaseConfigured } from '@/lib/supabase/client';
+import { validateVideoUploadFile } from '@/lib/upload-validation';
 import { formatNaira, useStore } from '@/store/useStore';
 import { AdminProduct, Brand, Order, OrderStatus, PromoCode } from '@/types/commerce';
 
@@ -60,7 +65,8 @@ type AdminTab =
   | 'categories'
   | 'orders'
   | 'customers'
-  | 'promotions';
+  | 'promotions'
+  | 'settings';
 
 export function AdminDashboardClient({
   initialData,
@@ -73,18 +79,25 @@ export function AdminDashboardClient({
   const { refreshCatalog, showToast } = useStore();
 
   const [brands, setBrands] = useState<Brand[]>(initialData.brands);
-  const [categories] = useState(initialData.categories);
-  const [collections] = useState(initialData.collections);
+  const [categories, setCategories] = useState(initialData.categories);
+  const [collections, setCollections] = useState(initialData.collections);
   const [adminProducts, setAdminProducts] = useState<AdminProduct[]>(initialData.adminProducts);
   const [orders, setOrders] = useState<Order[]>(initialData.orders);
   const [customers, setCustomers] = useState(initialData.customers);
   const [promoBanner, setPromoBanner] = useState(initialData.promoBanner);
   const [promoCodes, setPromoCodes] = useState<PromoCode[]>(initialData.promoCodes);
+  const [deliveryZones, setDeliveryZones] = useState(initialData.deliveryZones);
+  const [pickupLocations, setPickupLocations] = useState(initialData.pickupLocations);
+  const [storeSettings, setStoreSettings] = useState(initialData.storeSettings);
 
   const [alertsEnabled, setAlertsEnabled] = useState(true);
   const [notifPermission, setNotifPermission] = useState<string>('default');
   const [newOrderIds, setNewOrderIds] = useState<string[]>([]);
-  const knownOrderIdsRef = useRef<Set<string>>(new Set(initialData.orders.map((o) => o.id)));
+  const knownOrderIdsRef = useRef<Set<string>>(
+    new Set(
+      initialData.orders.filter((o) => !isUnpaidOnlineCheckout(o)).map((o) => o.id)
+    )
+  );
   const alertsEnabledRef = useRef(true);
   const baseTitleRef = useRef<string>('Admin Dashboard — Pristine Fashion Closet');
 
@@ -113,6 +126,7 @@ export function AdminDashboardClient({
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const [orderStatusFilter, setOrderStatusFilter] = useState<string>('ALL');
+  const [showUnpaidOnlineCheckouts, setShowUnpaidOnlineCheckouts] = useState(false);
   const [orderSearch, setOrderSearch] = useState('');
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [packingSlipOrder, setPackingSlipOrder] = useState<Order | null>(null);
@@ -131,15 +145,21 @@ export function AdminDashboardClient({
       if (!res.ok) return;
       const data = (await res.json()) as AdminBootstrapData;
 
-      const freshOrders = data.orders.filter((o) => !knownOrderIdsRef.current.has(o.id));
-      data.orders.forEach((o) => knownOrderIdsRef.current.add(o.id));
+      const activeIncoming = data.orders.filter((o) => !isUnpaidOnlineCheckout(o));
+      const freshOrders = activeIncoming.filter((o) => !knownOrderIdsRef.current.has(o.id));
+      activeIncoming.forEach((o) => knownOrderIdsRef.current.add(o.id));
 
       setBrands(data.brands);
+      setCategories(data.categories);
+      setCollections(data.collections);
       setAdminProducts(data.adminProducts);
       setOrders(data.orders);
       setCustomers(data.customers);
       setPromoBanner(data.promoBanner);
       setPromoCodes(data.promoCodes);
+      setDeliveryZones(data.deliveryZones);
+      setPickupLocations(data.pickupLocations);
+      setStoreSettings(data.storeSettings);
 
       if (options?.notifyNew && freshOrders.length > 0) {
         const newest = freshOrders[0];
@@ -269,6 +289,65 @@ export function AdminDashboardClient({
     return data;
   };
 
+  /** Uploads short product video clips directly from browser to Cloudinary to bypass API body caps. */
+  const uploadAdminVideo = async (
+    file: File
+  ): Promise<{ ok: boolean; url?: string; error?: string }> => {
+    const validation = validateVideoUploadFile(file);
+    if (!validation.ok) {
+      return { ok: false, error: validation.error };
+    }
+
+    const signRes = await fetch('/api/admin/uploads/sign', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ folder: 'videos', resourceType: 'video' }),
+    });
+    const signData = (await signRes.json()) as {
+      ok?: boolean;
+      error?: string;
+      apiKey?: string;
+      timestamp?: number;
+      folder?: string;
+      signature?: string;
+      uploadUrl?: string;
+    };
+
+    if (
+      !signRes.ok ||
+      !signData.ok ||
+      !signData.uploadUrl ||
+      !signData.apiKey ||
+      !signData.signature ||
+      !signData.timestamp ||
+      !signData.folder
+    ) {
+      return { ok: false, error: signData.error ?? 'Could not initialize video upload.' };
+    }
+
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('api_key', signData.apiKey);
+    formData.append('timestamp', String(signData.timestamp));
+    formData.append('folder', signData.folder);
+    formData.append('signature', signData.signature);
+
+    const cloudRes = await fetch(signData.uploadUrl, {
+      method: 'POST',
+      body: formData,
+    });
+    const cloudData = (await cloudRes.json()) as {
+      secure_url?: string;
+      error?: { message?: string };
+    };
+
+    if (!cloudRes.ok || !cloudData.secure_url) {
+      return { ok: false, error: cloudData.error?.message ?? 'Cloudinary video upload failed.' };
+    }
+
+    return { ok: true, url: cloudData.secure_url };
+  };
+
   const brandNameById = useMemo(() => {
     const map = new Map<string, Brand>();
     brands.forEach((b) => map.set(b.id, b));
@@ -283,13 +362,19 @@ export function AdminDashboardClient({
     return counts;
   }, [adminProducts]);
 
+  const activeOrders = useMemo(
+    () => orders.filter((o) => !isUnpaidOnlineCheckout(o)),
+    [orders]
+  );
+  const unpaidOnlineCount = orders.length - activeOrders.length;
+
   const metrics = useMemo(() => {
-    const paidOrders = orders.filter((o) => o.paymentStatus === 'COMPLETED');
+    const paidOrders = activeOrders.filter((o) => o.paymentStatus === 'COMPLETED');
     const revenue = paidOrders.reduce((sum, o) => sum + o.totalAmount, 0);
-    const pendingWhatsApp = orders.filter(
+    const pendingWhatsApp = activeOrders.filter(
       (o) => o.paymentMethod === 'WHATSAPP_ASSISTED' && o.paymentStatus !== 'COMPLETED'
     ).length;
-    const openOrdersCount = orders.filter(
+    const openOrdersCount = activeOrders.filter(
       (o) => !['DELIVERED', 'CANCELLED', 'REFUNDED'].includes(o.orderStatus)
     ).length;
     const lowStockVariants = adminProducts.flatMap((p) =>
@@ -301,7 +386,7 @@ export function AdminDashboardClient({
     const activePromoCount = promoCodes.filter((c) => c.isActive).length;
     return {
       revenue,
-      totalOrders: orders.length,
+      totalOrders: activeOrders.length,
       avgOrderValue: paidOrders.length ? Math.round(revenue / paidOrders.length) : 0,
       pendingWhatsApp,
       openOrdersCount,
@@ -309,7 +394,7 @@ export function AdminDashboardClient({
       hiddenPriceCount,
       activePromoCount,
     };
-  }, [orders, adminProducts, promoCodes]);
+  }, [activeOrders, adminProducts, promoCodes]);
 
   const filteredProducts = useMemo(() => {
     return adminProducts.filter((p) => {
@@ -346,8 +431,10 @@ export function AdminDashboardClient({
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [brands, brandSearch, brandStatusFilter]);
 
+  const baseVisibleOrders = showUnpaidOnlineCheckouts ? orders : activeOrders;
+
   const filteredOrders = useMemo(() => {
-    return orders.filter((o) => {
+    return baseVisibleOrders.filter((o) => {
       if (orderStatusFilter !== 'ALL' && o.orderStatus !== orderStatusFilter) return false;
       if (orderSearch.trim()) {
         const q = orderSearch.toLowerCase();
@@ -360,7 +447,7 @@ export function AdminDashboardClient({
       }
       return true;
     });
-  }, [orders, orderStatusFilter, orderSearch]);
+  }, [baseVisibleOrders, orderStatusFilter, orderSearch]);
 
   const navItems: {
     id: AdminTab;
@@ -386,6 +473,12 @@ export function AdminDashboardClient({
       label: 'Banners & Promos',
       icon: Megaphone,
       badge: metrics.activePromoCount,
+    },
+    {
+      id: 'settings',
+      label: 'Store & Delivery',
+      icon: Truck,
+      badge: deliveryZones.length,
     },
   ];
 
@@ -543,6 +636,8 @@ export function AdminDashboardClient({
     if (res.ok) {
       await reloadAdmin();
       showToast('Updated product price visibility', 'success');
+    } else {
+      showToast('Could not update price visibility.', 'warning');
     }
   };
 
@@ -554,7 +649,9 @@ export function AdminDashboardClient({
     });
     if (res.ok) {
       await reloadAdmin();
-      showToast('Updated publish status');
+      showToast('Updated publish status', 'success');
+    } else {
+      showToast('Could not update publish status.', 'warning');
     }
   };
 
@@ -566,7 +663,9 @@ export function AdminDashboardClient({
     });
     if (res.ok) {
       await reloadAdmin();
-      showToast('Product removed or archived');
+      showToast('Product removed or archived', 'success');
+    } else {
+      showToast('Could not delete or archive product.', 'warning');
     }
   };
 
@@ -579,6 +678,8 @@ export function AdminDashboardClient({
     if (res.ok) {
       await reloadAdmin();
       showToast('Order marked Paid & Confirmed — stock deducted', 'success');
+    } else {
+      showToast('Could not confirm payment for this order.', 'warning');
     }
   };
 
@@ -611,6 +712,8 @@ export function AdminDashboardClient({
     if (res.ok) {
       await reloadAdmin();
       showToast('Promotional banner updated', 'success');
+    } else {
+      showToast('Could not update promotional banner.', 'warning');
     }
   };
 
@@ -640,6 +743,8 @@ export function AdminDashboardClient({
       setNewPromoCode('');
       await reloadAdmin();
       showToast('Discount code created', 'success');
+    } else {
+      showToast('Could not create discount code.', 'warning');
     }
   };
 
@@ -649,7 +754,12 @@ export function AdminDashboardClient({
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id: promoId }),
     });
-    if (res.ok) await reloadAdmin();
+    if (res.ok) {
+      await reloadAdmin();
+      showToast('Discount code status updated', 'success');
+    } else {
+      showToast('Could not update discount code.', 'warning');
+    }
   };
 
   const totalBrandPages = Math.max(1, Math.ceil(filteredBrands.length / BRANDS_PER_PAGE));
@@ -897,32 +1007,38 @@ export function AdminDashboardClient({
                     </button>
                   </div>
                   <div className="mt-4 divide-y divide-border-subtle">
-                    {orders.slice(0, 5).map((o) => (
-                      <div
-                        key={o.id}
-                        className="flex items-center justify-between gap-3 py-3 text-xs"
-                      >
-                        <div>
-                          <p className="font-mono font-bold text-brand-charcoal">#{o.orderNumber}</p>
-                          <p className="text-ink-secondary">
-                            {o.customerName} ({o.customerPhone}) ·{' '}
-                            {o.paymentMethod.replaceAll('_', ' ')}
-                          </p>
+                    {activeOrders.length === 0 ? (
+                      <p className="py-6 text-center text-xs text-ink-muted">
+                        No completed orders yet. Completed Paystack checkouts appear here automatically.
+                      </p>
+                    ) : (
+                      activeOrders.slice(0, 5).map((o) => (
+                        <div
+                          key={o.id}
+                          className="flex items-center justify-between gap-3 py-3 text-xs"
+                        >
+                          <div>
+                            <p className="font-mono font-bold text-brand-charcoal">#{o.orderNumber}</p>
+                            <p className="text-ink-secondary">
+                              {o.customerName} ({o.customerPhone}) ·{' '}
+                              {o.paymentMethod.replaceAll('_', ' ')}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-3">
+                            <span
+                              className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase ${statusPillClass(
+                                o.orderStatus
+                              )}`}
+                            >
+                              {formatOrderStatusLabel(o.orderStatus, o.fulfillmentType)}
+                            </span>
+                            <span className="font-semibold tabular-nums">
+                              {formatNaira(o.totalAmount)}
+                            </span>
+                          </div>
                         </div>
-                        <div className="flex items-center gap-3">
-                          <span
-                            className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase ${statusPillClass(
-                              o.orderStatus
-                            )}`}
-                          >
-                            {formatOrderStatusLabel(o.orderStatus, o.fulfillmentType)}
-                          </span>
-                          <span className="font-semibold tabular-nums">
-                            {formatNaira(o.totalAmount)}
-                          </span>
-                        </div>
-                      </div>
-                    ))}
+                      ))
+                    )}
                   </div>
                 </div>
 
@@ -1492,73 +1608,15 @@ export function AdminDashboardClient({
           )}
 
           {activeTab === 'categories' && (
-            <div className="space-y-6">
-              <div>
-                <h2 className="font-display text-lg font-semibold text-brand-charcoal">
-                  Official Product Categories ({categories.length})
-                </h2>
-                <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                  {categories.map((cat) => {
-                    const count = adminProducts.filter((p) => p.categorySlug === cat.slug).length;
-                    return (
-                      <div
-                        key={cat.slug}
-                        className="overflow-hidden rounded-md border border-border-subtle bg-white"
-                      >
-                        <img
-                          src={cat.imageUrl}
-                          alt={cat.name}
-                          className={`h-32 w-full object-cover ${
-                            cat.slug === 'footwear' || cat.slug === 'accessories'
-                              ? 'object-center'
-                              : 'object-top'
-                          }`}
-                        />
-                        <div className="p-4">
-                          <div className="flex items-center justify-between">
-                            <h3 className="text-sm font-semibold text-brand-charcoal">{cat.name}</h3>
-                            <span className="rounded-full bg-surface-warm px-2 py-0.5 text-[11px] font-semibold">
-                              {count} {count === 1 ? 'item' : 'items'}
-                            </span>
-                          </div>
-                          <p className="mt-1 text-xs text-ink-secondary">
-                            Sub-tags: {cat.subCategories.join(', ')}
-                          </p>
-                          <p className="mt-2 text-[11px] text-ink-muted">
-                            Size table: {cat.sizeScale.join(' · ')}
-                          </p>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div>
-                <h2 className="font-display text-lg font-semibold text-brand-charcoal">
-                  Curated Collections ({collections.length})
-                </h2>
-                <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                  {collections.map((col) => {
-                    const count = adminProducts.filter((p) =>
-                      p.collections.includes(col.slug)
-                    ).length;
-                    return (
-                      <div
-                        key={col.slug}
-                        className="rounded-md border border-border-subtle bg-white p-4"
-                      >
-                        <p className="text-sm font-semibold text-brand-charcoal">{col.name}</p>
-                        <p className="mt-1 text-xs text-ink-secondary">{col.description}</p>
-                        <p className="mt-3 text-xs font-semibold text-brand-burnt-orange">
-                          {count} linked {count === 1 ? 'product' : 'products'}
-                        </p>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
+            <CategoriesManagerPanel
+              categories={categories}
+              collections={collections}
+              adminProducts={adminProducts}
+              isSuperAdmin={session.role === 'SUPER_ADMIN'}
+              onUploadImage={(file) => uploadAdminImage(file, 'products')}
+              onReload={reloadAdmin}
+              showToast={showToast}
+            />
           )}
 
           {activeTab === 'orders' && (
@@ -1577,16 +1635,36 @@ export function AdminDashboardClient({
                     onChange={(e) => setOrderStatusFilter(e.target.value)}
                     className="h-10 rounded-sm border border-border-default bg-white px-3 text-xs font-medium"
                   >
-                    <option value="ALL">All Statuses ({orders.length})</option>
+                    <option value="ALL">All Statuses ({baseVisibleOrders.length})</option>
                     {ALL_ORDER_STATUSES.map((s) => (
                       <option key={s} value={s}>
                         {s.replaceAll('_', ' ')}
                       </option>
                     ))}
                   </select>
+                  {unpaidOnlineCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowUnpaidOnlineCheckouts((v) => !v)}
+                      className={`h-10 rounded-sm border px-3 text-xs font-medium transition-colors ${
+                        showUnpaidOnlineCheckouts
+                          ? 'border-brand-terracotta bg-surface-accent-subtle text-brand-burnt-orange'
+                          : 'border-border-default bg-white text-ink-secondary hover:border-brand-charcoal'
+                      }`}
+                    >
+                      {showUnpaidOnlineCheckouts
+                        ? `Hiding Unpaid Attempts (${unpaidOnlineCount})`
+                        : `Abandoned / Unpaid (${unpaidOnlineCount})`}
+                    </button>
+                  )}
                 </div>
 
                 <div className="space-y-3">
+                  {filteredOrders.length === 0 && (
+                    <div className="rounded-md border border-border-subtle bg-white p-8 text-center text-xs text-ink-secondary">
+                      No paid orders match this filter. Unpaid Paystack checkouts stay hidden until payment completes.
+                    </div>
+                  )}
                   {filteredOrders.map((order) => {
                     const isNewOrder = newOrderIds.includes(order.id);
                     return (
@@ -1996,6 +2074,15 @@ export function AdminDashboardClient({
               </div>
             </div>
           )}
+          {activeTab === 'settings' && (
+            <StoreSettingsPanel
+              deliveryZones={deliveryZones}
+              pickupLocations={pickupLocations}
+              storeSettings={storeSettings}
+              onReload={reloadAdmin}
+              showToast={showToast}
+            />
+          )}
         </div>
       </div>
 
@@ -2003,8 +2090,11 @@ export function AdminDashboardClient({
         <ProductEditorModal
           initialProduct={editingProduct}
           brands={brands}
+          categories={categories}
+          collections={collections}
           onCreateBrand={createBrandApi}
           onUploadImage={(file) => uploadAdminImage(file, 'products')}
+          onUploadVideo={uploadAdminVideo}
           onClose={() => setEditorOpen(false)}
           onSave={handleSaveProduct}
         />

@@ -28,6 +28,8 @@ export const PROTOTYPE_CONFIG = {
   deliveryEstimateLagos: 'Estimated 24–48 hours within Lagos',
   deliveryEstimateNationwide: 'Estimated 48–72 hours nationwide',
   deliverySummaryShort: 'Lagos: 24–48 hrs est. · Nationwide: 48–72 hrs est.',
+  deliveryConditionsNote: 'Any location outside Lekki costs more than ₦3,500.',
+  tickerText: 'EST. DELIVERY: 24–48 HRS IN LAGOS · 48–72 HRS NATIONWIDE',
 };
 
 export const STORE_PICKUP_LOCATIONS: StorePickupLocation[] = [
@@ -41,33 +43,80 @@ export const STORE_PICKUP_LOCATIONS: StorePickupLocation[] = [
     operatingHours: 'Contact via WhatsApp to confirm pickup hours',
     pickupInstructions:
       'Present your order reference (e.g., #PRF-XXXX) upon arrival at Block 117, T.F. Kuboye Road, Lekki.',
+    isActive: true,
   },
 ];
 
 export const DELIVERY_ZONES: DeliveryZone[] = [
   {
-    id: 'lagos-island',
-    label: 'Lagos Island (Lekki, VI, Ikoyi, Ajah)',
+    id: 'within-lekki',
+    slug: 'within-lekki',
+    name: 'Within Lekki',
+    areasCovered:
+      'Lekki Phase 1, Oniru, Ikate, Agungi, Osapa London, Jakande, Chevron, Admiralty Way',
+    label: 'Within Lekki (Lekki Phase 1, Oniru, Ikate, Agungi, Chevron...)',
     etaNote: 'Estimated 24–48 hours',
     sampleFee: 3500,
+    displayOrder: 1,
+    isActive: true,
   },
   {
-    id: 'lagos-mainland',
-    label: 'Lagos Mainland (Ikeja, Yaba, Surulere, Gbagada)',
+    id: 'outskirts-of-lekki',
+    slug: 'outskirts-of-lekki',
+    name: 'Outskirts of Lekki',
+    areasCovered: 'Ajah, Sangotedo, VGC, Abraham Adesanya, Awoyaya, Lakowe, Epe',
+    label: 'Outskirts of Lekki (Ajah, Sangotedo, VGC, Awoyaya, Epe)',
     etaNote: 'Estimated 24–48 hours',
     sampleFee: 4500,
+    displayOrder: 2,
+    isActive: true,
   },
   {
-    id: 'interstate',
-    label: 'Nationwide — Across Nigeria (Abuja, PH, Ibadan, etc.)',
+    id: 'lagos-island',
+    slug: 'lagos-island',
+    name: 'Lagos Island',
+    areasCovered: 'Ikoyi, Victoria Island, Banana Island, Lagos Island, Marina, CMS, Obalende',
+    label: 'Lagos Island (Ikoyi, Victoria Island, Banana Island, Marina...)',
+    etaNote: 'Estimated 24–48 hours',
+    sampleFee: 5000,
+    displayOrder: 3,
+    isActive: true,
+  },
+  {
+    id: 'mainland',
+    slug: 'mainland',
+    name: 'Mainland',
+    areasCovered:
+      'Yaba, Surulere, Ikeja, Maryland, Anthony, Ojota, Gbagada, Ilupeju, Mushin, Oshodi',
+    label: 'Mainland (Yaba, Surulere, Ikeja, Maryland, Gbagada...)',
+    etaNote: 'Estimated 24–48 hours',
+    sampleFee: 6000,
+    displayOrder: 4,
+    isActive: true,
+  },
+  {
+    id: 'outskirts-of-mainland',
+    slug: 'outskirts-of-mainland',
+    name: 'Outskirts of Mainland',
+    areasCovered:
+      'Ojo, Festac, Amuwo-Odofin, Ikorodu, Badagry, Ikotun, Egbeda, Isolo, Agege',
+    label: 'Outskirts of Mainland (Ojo, Festac, Ikorodu, Ikotun, Agege...)',
+    etaNote: 'Estimated 24–48 hours',
+    sampleFee: 8000,
+    displayOrder: 5,
+    isActive: true,
+  },
+  {
+    id: 'other-states',
+    slug: 'other-states',
+    name: 'Other States',
+    areasCovered:
+      'Abuja, Port Harcourt, Enugu, Anambra, Delta, Ogun, Oyo, Kano and other states outside Lagos',
+    label: 'Other States (Abuja, Port Harcourt, Enugu, Delta, Ogun, Oyo...)',
     etaNote: 'Estimated 48–72 hours',
-    sampleFee: 7500,
-  },
-  {
-    id: 'international',
-    label: 'International Express (Courier Quote)',
-    etaNote: 'Estimated 4–7 business days',
-    sampleFee: 45000,
+    sampleFee: 6000,
+    displayOrder: 6,
+    isActive: true,
   },
 ];
 

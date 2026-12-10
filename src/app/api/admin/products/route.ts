@@ -12,6 +12,7 @@ const variantSchema = z.object({
   size: z.string().trim().min(1).max(50),
   colorName: z.string().trim().min(1).max(80),
   colorHex: z.string().trim().min(4).max(16),
+  priceOverride: z.number().positive().optional().nullable(),
   stockQuantity: z.number().int().min(0),
   lowStockThreshold: z.number().int().min(0).default(3),
   isActive: z.boolean().default(true),
@@ -124,6 +125,10 @@ export async function POST(request: NextRequest) {
                   size: v.size,
                   colorName: v.colorName,
                   colorHex: v.colorHex,
+                  priceOverride:
+                    v.priceOverride && v.priceOverride > 0
+                      ? new Prisma.Decimal(v.priceOverride)
+                      : null,
                   stockQuantity: v.stockQuantity,
                   lowStockThreshold: v.lowStockThreshold,
                   isActive: v.isActive,
@@ -138,6 +143,10 @@ export async function POST(request: NextRequest) {
                   size: v.size,
                   colorName: v.colorName,
                   colorHex: v.colorHex,
+                  priceOverride:
+                    v.priceOverride && v.priceOverride > 0
+                      ? new Prisma.Decimal(v.priceOverride)
+                      : null,
                   stockQuantity: v.stockQuantity,
                   lowStockThreshold: v.lowStockThreshold,
                   isActive: v.isActive,
@@ -225,6 +234,10 @@ export async function POST(request: NextRequest) {
               size: v.size,
               colorName: v.colorName,
               colorHex: v.colorHex,
+              priceOverride:
+                v.priceOverride && v.priceOverride > 0
+                  ? new Prisma.Decimal(v.priceOverride)
+                  : null,
               stockQuantity: v.stockQuantity,
               lowStockThreshold: v.lowStockThreshold,
               isActive: v.isActive,

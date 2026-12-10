@@ -7,27 +7,14 @@ import { CATEGORIES, COLLECTIONS } from '@/data/catalog';
 import {
   AdminProduct,
   Brand,
+  Category,
   CategorySlug,
+  Collection,
   CollectionSlug,
   normalizeBrandName,
   ProductImage,
   ProductVariant,
 } from '@/types/commerce';
-
-const SAMPLE_IMAGE_OPTIONS = [
-  { label: 'Terracotta Bag & Linen Shirt Still-Life', url: '/images/hero-mobile-bag-campaign.jpg' },
-  { label: 'Complete Outfit Flat-Lay', url: '/images/prod-flatlay-outfit.jpg' },
-  { label: 'Cuban Linen Shirt (Hanger)', url: '/images/prod-shirt-cuban.jpg' },
-  { label: 'Folded Polos & Tees', url: '/images/prod-polo-stack.jpg' },
-  { label: 'Porcelain Leather Sneakers', url: '/images/prod-footwear-sneakers.jpg' },
-  { label: 'Leather Accessories Flat-Lay', url: '/images/prod-accessories-flatlay.jpg' },
-  { label: 'Organic Cotton Underwear', url: '/images/prod-underwear-pack.jpg' },
-  { label: 'Terracotta Linen Set', url: '/images/prod-set-terracotta.jpg' },
-  { label: 'Charcoal Two-Piece Set', url: '/images/prod-set-charcoal.jpg' },
-  { label: 'Charcoal Pleated Trousers', url: '/images/prod-trousers-charcoal.jpg' },
-  { label: 'Burnt Terracotta Overshirt', url: '/images/prod-outerwear-jacket.jpg' },
-  { label: 'Stone Studio Tracksuit', url: '/images/prod-tracksuit-stone.jpg' },
-];
 
 const SUGGESTED_TAGS = [
   'New Arrival',
@@ -41,11 +28,29 @@ const SUGGESTED_TAGS = [
   'Tailored',
 ];
 
+const COMMON_COLORS = [
+  'Terracotta',
+  'Burnt Terracotta',
+  'Charcoal',
+  'Porcelain',
+  'Espresso',
+  'Warm Stone',
+  'Sandstone',
+  'Black',
+  'White',
+  'Navy',
+  'Olive',
+  'Stone',
+];
+
 interface ProductEditorModalProps {
   initialProduct: AdminProduct | null;
   brands: Brand[];
+  categories?: Category[];
+  collections?: Collection[];
   onCreateBrand: (name: string) => Promise<{ ok: boolean; brand?: Brand; error?: string }>;
   onUploadImage: (file: File) => Promise<{ ok: boolean; url?: string; error?: string }>;
+  onUploadVideo?: (file: File) => Promise<{ ok: boolean; url?: string; error?: string }>;
   onClose: () => void;
   onSave: (product: AdminProduct) => Promise<boolean>;
 }
@@ -53,12 +58,17 @@ interface ProductEditorModalProps {
 export function ProductEditorModal({
   initialProduct,
   brands,
+  categories: propCategories,
+  collections: propCollections,
   onCreateBrand,
   onUploadImage,
+  onUploadVideo,
   onClose,
   onSave,
 }: ProductEditorModalProps) {
   const isEditing = Boolean(initialProduct);
+  const categoryList = propCategories && propCategories.length > 0 ? propCategories : CATEGORIES;
+  const collectionList = propCollections && propCollections.length > 0 ? propCollections : COLLECTIONS;
 
   const [title, setTitle] = useState(initialProduct?.title ?? '');
   const [brandId, setBrandId] = useState<string>(
@@ -69,10 +79,10 @@ export function ProductEditorModal({
   const [brandError, setBrandError] = useState<string | null>(null);
 
   const [categorySlug, setCategorySlug] = useState<CategorySlug>(
-    initialProduct?.categorySlug ?? 'sets-coords'
+    initialProduct?.categorySlug ?? categoryList[0]?.slug ?? 'sets-coords'
   );
   const [subCategory, setSubCategory] = useState(
-    initialProduct?.subCategory ?? 'Matching Sets'
+    initialProduct?.subCategory ?? categoryList[0]?.subCategories[0] ?? 'Matching Sets'
   );
   const [collections, setCollections] = useState<CollectionSlug[]>(
     initialProduct?.collections ?? ['new-arrivals']
@@ -82,10 +92,10 @@ export function ProductEditorModal({
 
   const [description, setDescription] = useState(initialProduct?.description ?? '');
   const [detailsMaterial, setDetailsMaterial] = useState(
-    initialProduct?.detailsMaterial ?? '100% Cotton · Tailored contemporary fit'
+    initialProduct?.detailsMaterial ?? ''
   );
   const [careInstructions, setCareInstructions] = useState(
-    initialProduct?.careInstructions ?? 'Cold gentle wash. Line dry.'
+    initialProduct?.careInstructions ?? ''
   );
   const [basePrice, setBasePrice] = useState<number>(initialProduct?.basePrice ?? 35000);
   const [salePrice, setSalePrice] = useState<string>(
@@ -98,23 +108,17 @@ export function ProductEditorModal({
   const [isFeatured, setIsFeatured] = useState<boolean>(initialProduct?.isFeatured ?? false);
   const [badge, setBadge] = useState<string>(initialProduct?.badge ?? '');
   const [images, setImages] = useState<ProductImage[]>(
-    initialProduct?.images?.length
-      ? initialProduct.images
-      : [
-          {
-            id: `img-${Date.now()}`,
-            url: '/images/prod-shirt-cuban.jpg',
-            alt: initialProduct?.title ?? 'Product image',
-            isPrimary: true,
-          },
-        ]
+    initialProduct?.images?.length ? initialProduct.images : []
   );
   const [uploadingImage, setUploadingImage] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [newImageUrl, setNewImageUrl] = useState('');
   const [hasDemoVideo, setHasDemoVideo] = useState<boolean>(
     initialProduct?.hasDemoVideo ?? false
   );
   const [videoUrl, setVideoUrl] = useState<string>(initialProduct?.videoUrl ?? '');
+  const [uploadingVideo, setUploadingVideo] = useState(false);
+  const [videoUploadError, setVideoUploadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const [variants, setVariants] = useState<ProductVariant[]>(
@@ -142,7 +146,7 @@ export function ProductEditorModal({
     ]
   );
 
-  const selectedCategoryObj = CATEGORIES.find((c) => c.slug === categorySlug);
+  const selectedCategoryObj = categoryList.find((c) => c.slug === categorySlug);
   const selectedBrandObj = brands.find((b) => b.id === brandId);
 
   const filteredBrands = useMemo(() => {
@@ -173,25 +177,104 @@ export function ProductEditorModal({
     setBrandDropdownOpen(false);
   };
 
-  const handleFileUpload = async (file?: File | null) => {
-    if (!file) return;
+  const handleFilesUpload = async (
+    fileList?: FileList | null,
+    mode: 'primary' | 'append' = 'append'
+  ) => {
+    if (!fileList || fileList.length === 0) return;
     setUploadError(null);
     setUploadingImage(true);
-    const res = await onUploadImage(file);
+    const files = Array.from(fileList);
+    const uploaded: ProductImage[] = [];
+
+    for (let idx = 0; idx < files.length; idx += 1) {
+      const file = files[idx];
+      const res = await onUploadImage(file);
+      if (!res.ok || !res.url) {
+        setUploadError(res.error ?? `Failed to upload ${file.name}.`);
+        continue;
+      }
+      uploaded.push({
+        id: `img-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+        url: res.url,
+        alt: title.trim() || file.name,
+        isPrimary: false,
+      });
+    }
+
     setUploadingImage(false);
+    if (uploaded.length === 0) return;
+
+    setImages((prev) => {
+      if (mode === 'primary') {
+        const [first, ...restUploaded] = uploaded;
+        const next = [
+          { ...first, isPrimary: true },
+          ...prev.map((img) => ({ ...img, isPrimary: false })),
+          ...restUploaded.map((img) => ({ ...img, isPrimary: false })),
+        ];
+        return next;
+      }
+      const hasPrimary = prev.some((img) => img.isPrimary);
+      return [
+        ...prev,
+        ...uploaded.map((img, i) => ({
+          ...img,
+          isPrimary: !hasPrimary && prev.length === 0 && i === 0,
+        })),
+      ];
+    });
+  };
+
+  const handleSetPrimaryImage = (imageId: string) => {
+    setImages((prev) => {
+      const target = prev.find((img) => img.id === imageId);
+      if (!target) return prev;
+      const others = prev.filter((img) => img.id !== imageId);
+      return [
+        { ...target, isPrimary: true },
+        ...others.map((img) => ({ ...img, isPrimary: false })),
+      ];
+    });
+  };
+
+  const handleVideoUpload = async (file?: File | null) => {
+    if (!file || !onUploadVideo) return;
+    setVideoUploadError(null);
+    setUploadingVideo(true);
+    const res = await onUploadVideo(file);
+    setUploadingVideo(false);
     if (!res.ok || !res.url) {
-      setUploadError(res.error ?? 'Image upload failed.');
+      setVideoUploadError(res.error ?? 'Video upload failed.');
       return;
     }
+    setVideoUrl(res.url);
+  };
+
+  const handleAddGalleryUrl = (urlInput?: string) => {
+    const clean = (urlInput ?? newImageUrl).trim();
+    if (!clean) return;
     setImages((prev) => [
+      ...prev,
       {
-        id: `img-${Date.now()}`,
-        url: res.url!,
-        alt: title.trim() || file.name,
+        id: `img-${Date.now()}-${prev.length}`,
+        url: clean,
+        alt: title.trim() || 'Product image',
         isPrimary: prev.length === 0,
       },
-      ...prev.map((img) => ({ ...img, isPrimary: false })),
     ]);
+    if (!urlInput) setNewImageUrl('');
+  };
+
+  const handleRemoveImage = (imageId: string) => {
+    setImages((prev) => {
+      if (prev.length <= 1) return prev;
+      const filtered = prev.filter((img) => img.id !== imageId);
+      if (!filtered.some((img) => img.isPrimary) && filtered[0]) {
+        filtered[0] = { ...filtered[0], isPrimary: true };
+      }
+      return filtered;
+    });
   };
 
   const toggleCollection = (slug: CollectionSlug) => {
@@ -245,6 +328,10 @@ export function ProductEditorModal({
       setBrandError('Please select or create a brand for this product.');
       return;
     }
+    if (images.length === 0 || !images.some((img) => img.url.trim())) {
+      setUploadError('Please upload at least one product image before saving.');
+      return;
+    }
 
     const slug =
       initialProduct?.slug ??
@@ -293,7 +380,7 @@ export function ProductEditorModal({
     if (ok) onClose();
   };
 
-  const primaryUrl = images[0]?.url ?? '/images/prod-shirt-cuban.jpg';
+  const primaryUrl = images[0]?.url ?? '';
 
   return (
     <div
@@ -440,14 +527,14 @@ export function ProductEditorModal({
                 onChange={(e) => {
                   const next = e.target.value as CategorySlug;
                   setCategorySlug(next);
-                  const cat = CATEGORIES.find((c) => c.slug === next);
+                  const cat = categoryList.find((c) => c.slug === next);
                   if (cat?.subCategories[0]) setSubCategory(cat.subCategories[0]);
                 }}
                 className="mt-1.5 h-10 w-full rounded-sm border border-border-default bg-white px-3 text-sm focus:border-brand-terracotta focus:outline-none"
               >
-                {CATEGORIES.map((c) => (
+                {categoryList.map((c) => (
                   <option key={c.slug} value={c.slug}>
-                    {c.name}
+                    {c.name} {!c.isActive ? '(Inactive)' : ''}
                   </option>
                 ))}
               </select>
@@ -457,75 +544,167 @@ export function ProductEditorModal({
               <label className="block text-xs font-semibold text-brand-charcoal">Sub-Category</label>
               <input
                 type="text"
+                list="pristine-subcat-suggestions"
                 value={subCategory}
                 onChange={(e) => setSubCategory(e.target.value)}
+                placeholder="Type or pick sub-category"
                 className="mt-1.5 h-10 w-full rounded-sm border border-border-default bg-white px-3 text-sm focus:border-brand-terracotta focus:outline-none"
               />
+              <datalist id="pristine-subcat-suggestions">
+                {(selectedCategoryObj?.subCategories ?? []).map((sub) => (
+                  <option key={sub} value={sub} />
+                ))}
+              </datalist>
             </div>
 
             <div className="sm:col-span-2 rounded-md border border-border-subtle bg-white p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <label className="block text-xs font-semibold text-brand-charcoal">
-                  Product Photography (Cloudinary Upload or Preset)
-                </label>
-                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm bg-brand-charcoal px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-brand-terracotta">
-                  {uploadingImage ? (
-                    <>
-                      <PristineInlineLoader />
-                      <span>Uploading</span>
-                    </>
-                  ) : (
-                    <>
-                      <Upload className="h-3.5 w-3.5" />
-                      Upload Image
-                    </>
-                  )}
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp,image/avif"
-                    disabled={uploadingImage}
-                    className="hidden"
-                    onChange={(e) => {
-                      handleFileUpload(e.target.files?.[0]);
-                      e.currentTarget.value = '';
-                    }}
-                  />
-                </label>
+                <div>
+                  <label className="block text-xs font-semibold text-brand-charcoal">
+                    Product Photography (Cloudinary Upload)
+                  </label>
+                  <p className="mt-0.5 text-[11px] text-ink-muted">
+                    Upload the main product photo and as many extra angles or colourway shots as needed.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm bg-brand-charcoal px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-brand-terracotta">
+                    {uploadingImage ? (
+                      <>
+                        <PristineInlineLoader />
+                        <span>Uploading</span>
+                      </>
+                    ) : (
+                      <>
+                        <Upload className="h-3.5 w-3.5" />
+                        Upload Primary
+                      </>
+                    )}
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/avif"
+                      disabled={uploadingImage}
+                      className="hidden"
+                      onChange={(e) => {
+                        handleFilesUpload(e.target.files, 'primary');
+                        e.currentTarget.value = '';
+                      }}
+                    />
+                  </label>
+
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm border border-brand-charcoal bg-white px-3 py-1.5 text-[11px] font-semibold text-brand-charcoal hover:bg-surface-warm">
+                    <Plus className="h-3.5 w-3.5" />
+                    Upload Extra Angles
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/avif"
+                      multiple
+                      disabled={uploadingImage}
+                      className="hidden"
+                      onChange={(e) => {
+                        handleFilesUpload(e.target.files, 'append');
+                        e.currentTarget.value = '';
+                      }}
+                    />
+                  </label>
+                </div>
               </div>
               {uploadError && <p className="mt-1.5 text-xs text-status-error">{uploadError}</p>}
 
-              <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
+              {primaryUrl && (
+                <div className="mt-3">
                   <label className="block text-[11px] text-ink-muted">Primary Image URL</label>
                   <input
                     type="text"
                     value={primaryUrl}
                     onChange={(e) => {
                       const nextUrl = e.target.value;
-                      setImages((prev) => [{ ...prev[0], url: nextUrl }, ...prev.slice(1)]);
+                      setImages((prev) =>
+                        prev.map((img, i) =>
+                          img.isPrimary || i === 0 ? { ...img, url: nextUrl } : img
+                        )
+                      );
                     }}
                     className="mt-1 h-9 w-full rounded-sm border border-border-default bg-surface-warm/40 px-3 text-xs"
                   />
                 </div>
-                <div>
-                  <label className="block text-[11px] text-ink-muted">Quick Studio Sample</label>
-                  <select
-                    value={SAMPLE_IMAGE_OPTIONS.some((o) => o.url === primaryUrl) ? primaryUrl : ''}
-                    onChange={(e) => {
-                      if (!e.target.value) return;
-                      setImages((prev) => [{ ...prev[0], url: e.target.value }, ...prev.slice(1)]);
-                    }}
-                    className="mt-1 h-9 w-full rounded-sm border border-border-default bg-white px-2.5 text-xs"
-                  >
-                    <option value="">Select sample studio asset...</option>
-                    {SAMPLE_IMAGE_OPTIONS.map((img) => (
-                      <option key={img.url} value={img.url}>
-                        {img.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+              )}
+
+              <div className="mt-3 flex gap-2">
+                <input
+                  type="url"
+                  value={newImageUrl}
+                  onChange={(e) => setNewImageUrl(e.target.value)}
+                  placeholder="Or paste an external image URL (https://...)"
+                  className="h-9 flex-1 rounded-sm border border-border-default bg-surface-warm/40 px-3 text-xs focus:border-brand-terracotta focus:bg-white focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => handleAddGalleryUrl()}
+                  className="h-9 rounded-sm border border-border-default px-3 text-xs font-semibold text-brand-charcoal hover:border-brand-charcoal"
+                >
+                  + Add URL
+                </button>
               </div>
+
+              {images.length > 0 && (
+                <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                  {images.map((img, idx) => (
+                    <div
+                      key={img.id}
+                      className={`relative rounded-sm border p-2 ${
+                        img.isPrimary
+                          ? 'border-brand-terracotta bg-surface-accent-subtle/40'
+                          : 'border-border-subtle bg-surface-warm/30'
+                      }`}
+                    >
+                      <img
+                        src={img.url}
+                        alt={img.alt}
+                        className="aspect-[4/5] w-full rounded-xs object-cover object-top"
+                      />
+                      <input
+                        type="text"
+                        value={img.colorName ?? ''}
+                        onChange={(e) =>
+                          setImages((prev) =>
+                            prev.map((item) =>
+                              item.id === img.id ? { ...item, colorName: e.target.value } : item
+                            )
+                          )
+                        }
+                        placeholder="Optional colour tag"
+                        className="mt-1.5 h-7 w-full rounded-xs border border-border-default bg-white px-2 text-[10px]"
+                      />
+                      <div className="mt-1.5 flex items-center justify-between gap-1 text-[10px]">
+                        {img.isPrimary ? (
+                          <span className="font-bold uppercase tracking-[0.08em] text-brand-terracotta">
+                            Primary
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => handleSetPrimaryImage(img.id)}
+                            className="font-medium text-brand-charcoal hover:text-brand-terracotta hover:underline"
+                          >
+                            Set Primary
+                          </button>
+                        )}
+                        {images.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveImage(img.id)}
+                            aria-label={`Remove image ${idx + 1}`}
+                            className="text-ink-muted hover:text-status-error"
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div className="sm:col-span-2">
@@ -671,7 +850,7 @@ export function ProductEditorModal({
             <div>
               <span className="block text-xs font-semibold text-brand-charcoal">Collections</span>
               <div className="mt-2 flex flex-wrap gap-2">
-                {COLLECTIONS.map((col) => {
+                {collectionList.map((col) => {
                   const active = collections.includes(col.slug);
                   return (
                     <button
@@ -723,17 +902,80 @@ export function ProductEditorModal({
           </div>
 
           {hasDemoVideo && (
-            <div>
-              <label className="block text-xs font-semibold text-brand-charcoal">
-                Optional Video URL (MP4 / Cloudinary)
-              </label>
-              <input
-                type="url"
-                value={videoUrl}
-                onChange={(e) => setVideoUrl(e.target.value)}
-                placeholder="https://res.cloudinary.com/.../demo.mp4"
-                className="mt-1.5 h-10 w-full rounded-sm border border-border-default bg-white px-3 text-xs"
-              />
+            <div className="rounded-md border border-border-subtle bg-white p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <label className="block text-xs font-semibold text-brand-charcoal">
+                    Product Video Clip (Cloudinary Upload)
+                  </label>
+                  <p className="mt-0.5 text-[11px] text-ink-muted">
+                    MP4, MOV (iPhone), or WebM · Max 50 MB (recommended under 20 MB / 15–30s for fast loading on mobile).
+                  </p>
+                </div>
+                {onUploadVideo && (
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm bg-brand-charcoal px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-brand-terracotta">
+                    {uploadingVideo ? (
+                      <>
+                        <PristineInlineLoader />
+                        <span>Uploading Video</span>
+                      </>
+                    ) : (
+                      <>
+                        <Upload className="h-3.5 w-3.5" />
+                        {videoUrl ? 'Replace Video' : 'Upload Video'}
+                      </>
+                    )}
+                    <input
+                      type="file"
+                      accept="video/mp4,video/quicktime,video/webm,video/x-m4v,.mp4,.mov,.webm,.m4v"
+                      disabled={uploadingVideo}
+                      className="hidden"
+                      onChange={(e) => {
+                        handleVideoUpload(e.target.files?.[0]);
+                        e.currentTarget.value = '';
+                      }}
+                    />
+                  </label>
+                )}
+              </div>
+
+              {videoUploadError && (
+                <p className="text-xs text-status-error">{videoUploadError}</p>
+              )}
+
+              <div>
+                <label className="block text-[11px] text-ink-muted">
+                  Or paste an external video URL (MP4 / Cloudinary)
+                </label>
+                <div className="mt-1 flex gap-2">
+                  <input
+                    type="url"
+                    value={videoUrl}
+                    onChange={(e) => setVideoUrl(e.target.value)}
+                    placeholder="https://res.cloudinary.com/.../demo.mp4"
+                    className="h-9 flex-1 rounded-sm border border-border-default bg-surface-warm/40 px-3 text-xs focus:border-brand-terracotta focus:bg-white focus:outline-none"
+                  />
+                  {videoUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setVideoUrl('')}
+                      className="h-9 rounded-sm border border-border-default px-3 text-xs font-medium text-ink-muted hover:text-status-error"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {videoUrl && (
+                <video
+                  src={videoUrl}
+                  controls
+                  playsInline
+                  preload="metadata"
+                  className="aspect-video max-h-48 w-full rounded-sm bg-black"
+                />
+              )}
             </div>
           )}
 
@@ -750,23 +992,27 @@ export function ProductEditorModal({
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="block text-xs font-semibold text-brand-charcoal">
-                  Fabric / Details
+                  Fabric / Details{' '}
+                  <span className="font-normal text-ink-muted">(Optional)</span>
                 </label>
                 <input
                   type="text"
                   value={detailsMaterial}
                   onChange={(e) => setDetailsMaterial(e.target.value)}
+                  placeholder="e.g. 100% Cotton · Tailored contemporary fit"
                   className="mt-1.5 h-10 w-full rounded-sm border border-border-default bg-white px-3 text-xs"
                 />
               </div>
               <div>
                 <label className="block text-xs font-semibold text-brand-charcoal">
-                  Care Instructions
+                  Care Instructions{' '}
+                  <span className="font-normal text-ink-muted">(Optional)</span>
                 </label>
                 <input
                   type="text"
                   value={careInstructions}
                   onChange={(e) => setCareInstructions(e.target.value)}
+                  placeholder="e.g. Cold gentle wash. Line dry."
                   className="mt-1.5 h-10 w-full rounded-sm border border-border-default bg-white px-3 text-xs"
                 />
               </div>
@@ -774,10 +1020,16 @@ export function ProductEditorModal({
           </div>
 
           <div>
-            <div className="flex items-center justify-between">
-              <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-brand-charcoal">
-                Size × Colour Variants &amp; Stock Quantities
-              </h3>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-brand-charcoal">
+                  Size × Colour Variants, Price Override &amp; Stock
+                </h3>
+                <p className="text-[11px] text-ink-muted">
+                  Type any custom size or colour name, pick its swatch hex, and optionally override
+                  variant price.
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={addVariantRow}
@@ -786,6 +1038,29 @@ export function ProductEditorModal({
                 <Plus className="h-3 w-3" /> Add Variant
               </button>
             </div>
+
+            <datalist id="pristine-size-suggestions">
+              {Array.from(
+                new Set([
+                  ...(selectedCategoryObj?.sizeScale ?? []),
+                  'XS',
+                  'S',
+                  'M',
+                  'L',
+                  'XL',
+                  'XXL',
+                  '3XL',
+                  'One Size',
+                ])
+              ).map((sz) => (
+                <option key={sz} value={sz} />
+              ))}
+            </datalist>
+            <datalist id="pristine-color-suggestions">
+              {COMMON_COLORS.map((col) => (
+                <option key={col} value={col} />
+              ))}
+            </datalist>
 
             <div className="mt-3 space-y-2">
               {variants.map((v, idx) => (
@@ -798,27 +1073,33 @@ export function ProductEditorModal({
                     value={v.sku}
                     onChange={(e) => updateVariantField(idx, { sku: e.target.value })}
                     placeholder="SKU"
-                    className="col-span-3 h-8 rounded-xs border border-border-default px-2 font-mono text-[11px]"
+                    title="SKU"
+                    className="col-span-6 sm:col-span-3 h-8 rounded-xs border border-border-default px-2 font-mono text-[11px]"
                   />
                   <input
                     type="text"
+                    list="pristine-size-suggestions"
                     value={v.size}
                     onChange={(e) => updateVariantField(idx, { size: e.target.value })}
                     placeholder="Size"
-                    className="col-span-2 h-8 rounded-xs border border-border-default px-2"
+                    title="Size (custom or preset)"
+                    className="col-span-6 sm:col-span-2 h-8 rounded-xs border border-border-default px-2"
                   />
                   <input
                     type="text"
+                    list="pristine-color-suggestions"
                     value={v.colorName}
                     onChange={(e) => updateVariantField(idx, { colorName: e.target.value })}
                     placeholder="Colour"
-                    className="col-span-3 h-8 rounded-xs border border-border-default px-2"
+                    title="Colour name"
+                    className="col-span-5 sm:col-span-2 h-8 rounded-xs border border-border-default px-2"
                   />
                   <input
                     type="color"
                     value={v.colorHex}
                     onChange={(e) => updateVariantField(idx, { colorHex: e.target.value })}
-                    className="col-span-1 h-8 w-full cursor-pointer rounded-xs border border-border-default"
+                    title="Colour swatch hex"
+                    className="col-span-2 sm:col-span-1 h-8 w-full cursor-pointer rounded-xs border border-border-default"
                   />
                   <input
                     type="number"
@@ -827,14 +1108,29 @@ export function ProductEditorModal({
                     onChange={(e) =>
                       updateVariantField(idx, { stockQuantity: Math.max(0, Number(e.target.value)) })
                     }
+                    placeholder="Stock"
                     title="Stock Quantity"
-                    className="col-span-2 h-8 rounded-xs border border-border-default px-2 tabular-nums"
+                    className="col-span-5 sm:col-span-1 h-8 rounded-xs border border-border-default px-2 tabular-nums"
+                  />
+                  <input
+                    type="number"
+                    min={0}
+                    value={v.priceOverride ?? ''}
+                    onChange={(e) =>
+                      updateVariantField(idx, {
+                        priceOverride: e.target.value ? Number(e.target.value) : undefined,
+                      })
+                    }
+                    placeholder="₦ Override"
+                    title="Optional variant price override (₦)"
+                    className="col-span-10 sm:col-span-2 h-8 rounded-xs border border-border-default px-2 text-[11px] tabular-nums"
                   />
                   <button
                     type="button"
                     onClick={() => removeVariantRow(idx)}
                     disabled={variants.length <= 1}
-                    className="col-span-1 flex justify-center text-ink-muted hover:text-status-error disabled:opacity-30"
+                    aria-label="Remove variant"
+                    className="col-span-2 sm:col-span-1 flex justify-center text-ink-muted hover:text-status-error disabled:opacity-30"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>

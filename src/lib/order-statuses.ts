@@ -1,4 +1,16 @@
-import { FulfillmentType, OrderStatus } from '@/types/commerce';
+import { FulfillmentType, Order, OrderStatus } from '@/types/commerce';
+
+/** Returns true for online gateway checkouts not yet paid (still at Paystack or abandoned). */
+export function isUnpaidOnlineCheckout(
+  order: Pick<Order, 'paymentMethod' | 'paymentStatus'>
+): boolean {
+  return (
+    order.paymentMethod !== 'WHATSAPP_ASSISTED' &&
+    (order.paymentStatus === 'UNPAID' ||
+      order.paymentStatus === 'PENDING' ||
+      order.paymentStatus === 'FAILED')
+  );
+}
 
 export const DELIVERY_ORDER_STATUSES: OrderStatus[] = [
   'PENDING',

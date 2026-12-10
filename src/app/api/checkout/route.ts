@@ -2,9 +2,10 @@ import crypto from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { STORE_PICKUP_LOCATIONS } from '@/data/catalog';
-import { mapPrismaOrder } from '@/lib/catalog-service';
+import { DELIVERY_ZONES, STORE_PICKUP_LOCATIONS } from '@/data/catalog';
+import { mapPrismaDeliveryZone, mapPrismaOrder } from '@/lib/catalog-service';
 import { sendOrderAlerts } from '@/lib/email';
+import { releaseExpiredInventoryHolds } from '@/lib/inventory-holds';
 import { initializePaystackTransaction, isPaystackConfigured } from '@/lib/paystack';
 import {
   buildWhatsAppOrderUrl,
@@ -20,9 +21,8 @@ const checkoutSchema = z.object({
   customerPhone: z.string().trim().min(7, 'Valid phone number is required').max(40),
   customerEmail: z.string().trim().email().optional().or(z.literal('')),
   fulfillmentType: z.enum(['HOME_DELIVERY', 'STORE_PICKUP']),
-  deliveryZone: z
-    .enum(['lagos-mainland', 'lagos-island', 'interstate', 'international'])
-    .optional(),
+  deliveryZone: z.string().trim().max(80).optional(),
+  pickupLocationId: z.string().uuid().optional(),
   shippingAddress: z
     .object({
       street: z.string().trim().min(3).max(300),
@@ -107,6 +107,8 @@ export async function POST(request: NextRequest) {
         { status: 503 }
       );
     }
+
+    await releaseExpiredInventoryHolds().catch(() => 0);
 
     const variantIds = Array.from(new Set(input.items.map((i) => i.variantId)));
     const holdExpiresAt = !isWhatsApp ? new Date(Date.now() + 15 * 60 * 1000) : null;
@@ -225,16 +227,37 @@ export async function POST(request: NextRequest) {
         }
       }
 
+      const dbZones = await tx.deliveryZone.findMany({
+        where: { isActive: true },
+        orderBy: [{ displayOrder: 'asc' }, { name: 'asc' }],
+      });
+      const liveZones =
+        dbZones.length > 0 ? dbZones.map(mapPrismaDeliveryZone) : DELIVERY_ZONES;
+
+      const matchedZone =
+        input.fulfillmentType === 'HOME_DELIVERY'
+          ? liveZones.find(
+              (z) => z.slug === input.deliveryZone || z.id === input.deliveryZone
+            ) ?? liveZones[0]
+          : null;
+      const resolvedZoneSlug = matchedZone?.slug ?? matchedZone?.id ?? input.deliveryZone;
+
       const totals = calculateServerOrderTotals({
         items: lineItems,
         fulfillmentType: input.fulfillmentType,
-        deliveryZone: input.deliveryZone as DeliveryZoneId | undefined,
+        deliveryZone: resolvedZoneSlug as DeliveryZoneId | undefined,
+        deliveryZones: liveZones,
         promo: couponRecord,
       });
 
       const pickup =
         input.fulfillmentType === 'STORE_PICKUP'
-          ? await tx.storePickupLocation.findFirst({ where: { isActive: true } })
+          ? (input.pickupLocationId
+              ? await tx.storePickupLocation.findFirst({
+                  where: { id: input.pickupLocationId, isActive: true },
+                })
+              : null) ??
+            (await tx.storePickupLocation.findFirst({ where: { isActive: true } }))
           : null;
 
       const flagshipFallback = STORE_PICKUP_LOCATIONS[0];
@@ -255,7 +278,10 @@ export async function POST(request: NextRequest) {
           customerEmail: input.customerEmail || null,
           isGuest: true,
           fulfillmentType: input.fulfillmentType,
-          deliveryZone: input.fulfillmentType === 'HOME_DELIVERY' ? input.deliveryZone ?? 'lagos-island' : null,
+          deliveryZone:
+            input.fulfillmentType === 'HOME_DELIVERY'
+              ? resolvedZoneSlug ?? 'within-lekki'
+              : null,
           shippingAddressJson:
             input.fulfillmentType === 'HOME_DELIVERY' && input.shippingAddress
               ? input.shippingAddress

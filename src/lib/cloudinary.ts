@@ -1,13 +1,10 @@
 import crypto from 'node:crypto';
-
-const ALLOWED_IMAGE_MIME_TYPES = new Set([
-  'image/jpeg',
-  'image/png',
-  'image/webp',
-  'image/avif',
-]);
-
-const MAX_UPLOAD_BYTES = 8 * 1024 * 1024; // 8 MB
+export {
+  MAX_IMAGE_UPLOAD_BYTES,
+  MAX_VIDEO_UPLOAD_BYTES,
+  validateUploadFile,
+  validateVideoUploadFile,
+} from '@/lib/upload-validation';
 
 export function isCloudinaryConfigured(): boolean {
   const cloud = process.env.CLOUDINARY_CLOUD_NAME?.trim();
@@ -22,29 +19,18 @@ export function isCloudinaryConfigured(): boolean {
   );
 }
 
-export function validateUploadFile(file: { type: string; size: number }): {
-  ok: boolean;
-  error?: string;
+/** Generates short-lived SHA-1 signature parameters for Cloudinary uploads. */
+export function createCloudinarySignedUploadParams(
+  folder = 'pristine/products',
+  resourceType: 'image' | 'video' = 'image'
+): {
+  cloudName: string;
+  apiKey: string;
+  timestamp: number;
+  folder: string;
+  signature: string;
+  uploadUrl: string;
 } {
-  if (!ALLOWED_IMAGE_MIME_TYPES.has(file.type)) {
-    return {
-      ok: false,
-      error: 'Unsupported image format. Please upload JPG, PNG, WebP, or AVIF.',
-    };
-  }
-  if (file.size <= 0 || file.size > MAX_UPLOAD_BYTES) {
-    return {
-      ok: false,
-      error: 'Image size must be between 1 byte and 8 MB.',
-    };
-  }
-  return { ok: true };
-}
-
-export async function uploadToCloudinary(
-  file: File,
-  folder = 'pristine/products'
-): Promise<{ url: string; publicId: string }> {
   const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
   const apiKey = process.env.CLOUDINARY_API_KEY?.trim();
   const apiSecret = process.env.CLOUDINARY_API_SECRET?.trim();
@@ -57,14 +43,30 @@ export async function uploadToCloudinary(
   const paramsToSign = `folder=${folder}&timestamp=${timestamp}${apiSecret}`;
   const signature = crypto.createHash('sha1').update(paramsToSign).digest('hex');
 
+  return {
+    cloudName,
+    apiKey,
+    timestamp,
+    folder,
+    signature,
+    uploadUrl: `https://api.cloudinary.com/v1_1/${cloudName}/${resourceType}/upload`,
+  };
+}
+
+export async function uploadToCloudinary(
+  file: File,
+  folder = 'pristine/products'
+): Promise<{ url: string; publicId: string }> {
+  const signed = createCloudinarySignedUploadParams(folder, 'image');
+
   const formData = new FormData();
   formData.append('file', file);
-  formData.append('api_key', apiKey);
-  formData.append('timestamp', String(timestamp));
-  formData.append('folder', folder);
-  formData.append('signature', signature);
+  formData.append('api_key', signed.apiKey);
+  formData.append('timestamp', String(signed.timestamp));
+  formData.append('folder', signed.folder);
+  formData.append('signature', signed.signature);
 
-  const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
+  const res = await fetch(signed.uploadUrl, {
     method: 'POST',
     body: formData,
   });

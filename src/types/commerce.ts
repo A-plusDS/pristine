@@ -6,9 +6,10 @@ export type CategorySlug =
   | 'tracksuits'
   | 'footwear'
   | 'accessories'
-  | 'underwear';
+  | 'underwear'
+  | (string & {});
 
-export type CollectionSlug = 'new-arrivals' | 'best-sellers' | 'featured' | 'sale';
+export type CollectionSlug = 'new-arrivals' | 'best-sellers' | 'featured' | 'sale' | (string & {});
 
 export type OrderStatus =
   | 'PENDING'
@@ -31,7 +32,7 @@ export type PaymentMethod =
 
 export type FulfillmentType = 'HOME_DELIVERY' | 'STORE_PICKUP';
 
-export type DeliveryZoneId = 'lagos-mainland' | 'lagos-island' | 'interstate' | 'international';
+export type DeliveryZoneId = string;
 
 export interface Brand {
   id: string;
@@ -70,6 +71,7 @@ export interface ProductVariant {
   size: string;
   colorName: string;
   colorHex: string;
+  priceOverride?: number;
   stockQuantity: number;
   lowStockThreshold: number;
   isActive: boolean;
@@ -245,13 +247,34 @@ export interface StorePickupLocation {
   phoneContact: string;
   operatingHours: string;
   pickupInstructions: string;
+  isActive?: boolean;
 }
 
 export interface DeliveryZone {
   id: DeliveryZoneId;
+  slug?: string;
+  name?: string;
+  areasCovered?: string;
   label: string;
   etaNote: string;
   sampleFee: number;
+  displayOrder?: number;
+  isActive?: boolean;
+}
+
+export interface StoreSettings {
+  id?: string;
+  whatsappNumberRaw: string;
+  whatsappDisplay: string;
+  supportEmail: string;
+  instagramHandle: string;
+  instagramUrl: string;
+  storeAddress: string;
+  deliveryEstimateLagos: string;
+  deliveryEstimateNationwide: string;
+  deliverySummaryShort: string;
+  deliveryConditionsNote: string;
+  tickerText: string;
 }
 
 export interface CustomerRecord {
@@ -317,7 +340,9 @@ export function serializePublicProduct(product: AdminProduct, brands: Brand[]): 
     hasDemoVideo: product.hasDemoVideo,
     videoCaption: product.videoCaption,
     videoUrl: product.videoUrl,
-    variants: product.variants,
+    variants: product.isPriceVisible
+      ? product.variants
+      : product.variants.map((v) => ({ ...v, priceOverride: undefined })),
     createdAt: product.createdAt,
   };
 }

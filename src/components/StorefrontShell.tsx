@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { usePathname } from 'next/navigation';
+import { AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
 import { PROTOTYPE_CONFIG } from '@/data/catalog';
 import { useStore } from '@/store/useStore';
 import { CartDrawer } from './CartDrawer';
@@ -13,11 +14,12 @@ import { WhatsAppIcon } from './WhatsAppIcon';
 
 export function StorefrontShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { toast } = useStore();
+  const { toasts, dismissToast, storeSettings } = useStore();
   const isAdmin = pathname.startsWith('/admin');
   const isCheckout = pathname.startsWith('/checkout');
 
-  const whatsappUrl = `https://wa.me/${PROTOTYPE_CONFIG.whatsappNumberRaw}?text=${encodeURIComponent(
+  const waNum = storeSettings.whatsappNumberRaw || PROTOTYPE_CONFIG.whatsappNumberRaw;
+  const whatsappUrl = `https://wa.me/${waNum}?text=${encodeURIComponent(
     'Hello Pristine, please I need help with an item on your website.'
   )}`;
 
@@ -47,19 +49,95 @@ export function StorefrontShell({ children }: { children: React.ReactNode }) {
         </>
       )}
 
-      {toast && (
+      {toasts.length > 0 && (
         <div
-          role="status"
           aria-live="polite"
-          className={`fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-md px-5 py-3 text-xs font-medium shadow-lg sm:left-6 sm:translate-x-0 ${
-            toast.tone === 'warning'
-              ? 'bg-status-warning text-white'
-              : toast.tone === 'success'
-              ? 'border-l-4 border-brand-terracotta bg-brand-charcoal text-white'
-              : 'bg-brand-charcoal text-white'
+          className={`pointer-events-none fixed z-[80] flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2.5 ${
+            isAdmin
+              ? 'top-20 right-4 sm:right-6'
+              : 'bottom-6 left-1/2 -translate-x-1/2 sm:left-6 sm:translate-x-0'
           }`}
         >
-          {toast.text}
+          {toasts.map((item) => {
+            const isSuccess = item.tone === 'success';
+            const isWarning = item.tone === 'warning';
+            return (
+              <div
+                key={item.id}
+                role="status"
+                className={`animate-toast-enter pointer-events-auto relative overflow-hidden rounded-md shadow-xl ${
+                  isAdmin
+                    ? 'border border-border-default bg-white text-brand-charcoal'
+                    : isWarning
+                    ? 'bg-status-warning text-white'
+                    : isSuccess
+                    ? 'border-l-4 border-brand-terracotta bg-brand-charcoal text-white'
+                    : 'bg-brand-charcoal text-white'
+                }`}
+              >
+                <div className="flex items-start gap-3 px-4 py-3.5 pr-9">
+                  {isSuccess ? (
+                    <CheckCircle2
+                      className={`mt-0.5 h-4 w-4 shrink-0 ${
+                        isAdmin ? 'text-status-success' : 'text-[#4ADE80]'
+                      }`}
+                    />
+                  ) : isWarning ? (
+                    <AlertTriangle
+                      className={`mt-0.5 h-4 w-4 shrink-0 ${
+                        isAdmin ? 'text-status-error' : 'text-white'
+                      }`}
+                    />
+                  ) : (
+                    <Info
+                      className={`mt-0.5 h-4 w-4 shrink-0 ${
+                        isAdmin ? 'text-brand-terracotta' : 'text-white/80'
+                      }`}
+                    />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    {isAdmin && (
+                      <p
+                        className={`text-[10px] font-bold uppercase tracking-[0.14em] ${
+                          isSuccess
+                            ? 'text-status-success'
+                            : isWarning
+                            ? 'text-status-error'
+                            : 'text-brand-terracotta'
+                        }`}
+                      >
+                        {isSuccess ? 'Saved' : isWarning ? 'Attention' : 'Updated'}
+                      </p>
+                    )}
+                    <p className="text-xs font-medium leading-snug">{item.text}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => dismissToast(item.id)}
+                    aria-label="Dismiss notification"
+                    className={`absolute top-2.5 right-2.5 flex h-6 w-6 items-center justify-center rounded-sm transition-colors ${
+                      isAdmin
+                        ? 'text-ink-muted hover:bg-surface-warm hover:text-brand-charcoal'
+                        : 'text-white/75 hover:bg-white/10 hover:text-white'
+                    }`}
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+                <div
+                  className={`animate-toast-progress h-0.5 w-full ${
+                    isSuccess
+                      ? 'bg-status-success'
+                      : isWarning
+                      ? isAdmin
+                        ? 'bg-status-error'
+                        : 'bg-white/70'
+                      : 'bg-brand-terracotta'
+                  }`}
+                />
+              </div>
+            );
+          })}
         </div>
       )}
     </>

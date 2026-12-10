@@ -12,8 +12,8 @@ import {
   Trash2,
   Truck,
 } from 'lucide-react';
-import { DELIVERY_ZONES, STORE_PICKUP_LOCATIONS } from '@/data/catalog';
-import { PristineInlineLoader } from '@/components/PristineLoader';
+import { STORE_PICKUP_LOCATIONS } from '@/data/catalog';
+import { PristineInlineLoader, PristineLoader } from '@/components/PristineLoader';
 import { formatNaira, useStore } from '@/store/useStore';
 import { DeliveryZoneId, FulfillmentType, PaymentMethod } from '@/types/commerce';
 
@@ -26,6 +26,8 @@ export default function CheckoutPage() {
     appliedPromoCode,
     appliedPromo,
     pickupLocations,
+    deliveryZones,
+    storeSettings,
     applyPromoCode,
     removePromoCode,
     updateCartQty,
@@ -37,7 +39,10 @@ export default function CheckoutPage() {
   const [customerPhone, setCustomerPhone] = useState('');
 
   const [fulfillmentType, setFulfillmentType] = useState<FulfillmentType>('HOME_DELIVERY');
-  const [deliveryZone, setDeliveryZone] = useState<DeliveryZoneId>('lagos-island');
+  const [deliveryZone, setDeliveryZone] = useState<DeliveryZoneId>(
+    deliveryZones[0]?.slug ?? deliveryZones[0]?.id ?? 'within-lekki'
+  );
+  const [selectedPickupId, setSelectedPickupId] = useState<string>(pickupLocations[0]?.id ?? '');
   const [street, setStreet] = useState('');
   const [city, setCity] = useState('Lagos');
   const [stateName, setStateName] = useState('Lagos');
@@ -49,14 +54,20 @@ export default function CheckoutPage() {
   const [promoMsg, setPromoMsg] = useState<string | null>(null);
   const [promoLoading, setPromoLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [redirectingOrderNumber, setRedirectingOrderNumber] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const selectedZone = DELIVERY_ZONES.find((z) => z.id === deliveryZone) ?? DELIVERY_ZONES[0];
-  const flagship = pickupLocations[0] ?? STORE_PICKUP_LOCATIONS[0];
+  const selectedZone =
+    deliveryZones.find((z) => z.slug === deliveryZone || z.id === deliveryZone) ??
+    deliveryZones[0];
+  const flagship =
+    pickupLocations.find((p) => p.id === selectedPickupId) ??
+    pickupLocations[0] ??
+    STORE_PICKUP_LOCATIONS[0];
 
   const isFreeShipPromo = Boolean(appliedPromo?.freeShipping);
   const shippingFee =
-    fulfillmentType === 'STORE_PICKUP' || isFreeShipPromo ? 0 : selectedZone.sampleFee;
+    fulfillmentType === 'STORE_PICKUP' || isFreeShipPromo ? 0 : selectedZone?.sampleFee ?? 0;
   const finalTotal = Math.max(0, cartSubtotal - cartDiscount + shippingFee);
 
   const handleApplyPromo = async (e: React.FormEvent) => {
@@ -88,7 +99,11 @@ export default function CheckoutPage() {
       customerName: customerName.trim(),
       customerPhone: customerPhone.trim(),
       fulfillmentType,
-      deliveryZone: fulfillmentType === 'HOME_DELIVERY' ? deliveryZone : undefined,
+      deliveryZone:
+        fulfillmentType === 'HOME_DELIVERY'
+          ? selectedZone?.slug ?? selectedZone?.id ?? deliveryZone
+          : undefined,
+      pickupLocationId: fulfillmentType === 'STORE_PICKUP' ? flagship?.id : undefined,
       shippingAddress:
         fulfillmentType === 'HOME_DELIVERY'
           ? { street: street.trim(), city: city.trim(), state: stateName.trim(), country: 'Nigeria' }
@@ -104,12 +119,32 @@ export default function CheckoutPage() {
     }
 
     if (res.authorizationUrl) {
+      setRedirectingOrderNumber(res.order.orderNumber);
       window.location.href = res.authorizationUrl;
       return;
     }
 
     router.push(`/order-confirmation/${res.order.orderNumber}`);
   };
+
+  if (redirectingOrderNumber) {
+    return (
+      <div className="mx-auto max-w-lg px-4 py-20 text-center sm:px-6">
+        <div className="rounded-md border border-border-subtle bg-white p-8 shadow-sm">
+          <PristineLoader size="lg" label="Connecting to Paystack..." />
+          <h1 className="mt-4 font-display text-xl font-bold text-brand-charcoal">
+            Redirecting to Secure Payment
+          </h1>
+          <p className="mt-2 text-xs leading-relaxed text-ink-secondary">
+            Order reference{' '}
+            <strong className="font-mono text-brand-charcoal">#{redirectingOrderNumber}</strong>{' '}
+            is reserved for you. Taking you to Paystack&apos;s encrypted checkout — please do not
+            close or refresh this window.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   if (cart.length === 0) {
     return (
@@ -209,7 +244,7 @@ export default function CheckoutPage() {
                 <div>
                   <p className="text-sm font-semibold text-brand-charcoal">Home Delivery</p>
                   <p className="mt-0.5 text-xs text-ink-secondary">
-                    Est. 24–48 hrs in Lagos · 48–72 hrs nationwide
+                    {storeSettings.deliverySummaryShort}
                   </p>
                 </div>
               </button>
@@ -229,7 +264,7 @@ export default function CheckoutPage() {
                     Store Pickup <span className="text-status-success">(Free)</span>
                   </p>
                   <p className="mt-0.5 text-xs text-ink-secondary">
-                    Collect in person at Lekki, Lagos
+                    Collect in person ({flagship.city}, {flagship.state})
                   </p>
                 </div>
               </button>
@@ -239,19 +274,33 @@ export default function CheckoutPage() {
               <div className="mt-5 space-y-4">
                 <div>
                   <label className="block text-xs font-medium text-brand-charcoal">
-                    Delivery Zone &amp; Estimated Timeline
+                    Delivery Location / Zone *
                   </label>
                   <select
-                    value={deliveryZone}
+                    value={selectedZone?.slug ?? selectedZone?.id ?? deliveryZone}
                     onChange={(e) => setDeliveryZone(e.target.value as DeliveryZoneId)}
                     className="mt-1.5 h-11 w-full rounded-sm border border-border-default bg-surface-warm/50 px-3.5 text-sm focus:border-brand-terracotta focus:bg-white focus:outline-none"
                   >
-                    {DELIVERY_ZONES.map((zone) => (
-                      <option key={zone.id} value={zone.id}>
-                        {zone.label} — {formatNaira(zone.sampleFee)} ({zone.etaNote})
-                      </option>
-                    ))}
+                    {deliveryZones.map((zone) => {
+                      const val = zone.slug ?? zone.id;
+                      return (
+                        <option key={val} value={val}>
+                          {zone.name ?? zone.label} — {formatNaira(zone.sampleFee)} ({zone.etaNote})
+                        </option>
+                      );
+                    })}
                   </select>
+                  {selectedZone?.areasCovered && (
+                    <p className="mt-1.5 rounded-xs bg-surface-warm/80 px-3 py-2 text-[11px] leading-relaxed text-ink-secondary">
+                      <strong className="text-brand-charcoal">Areas covered:</strong>{' '}
+                      {selectedZone.areasCovered}
+                    </p>
+                  )}
+                  {storeSettings.deliveryConditionsNote && (
+                    <p className="mt-1 text-[11px] text-ink-muted">
+                      Note: {storeSettings.deliveryConditionsNote}
+                    </p>
+                  )}
                 </div>
 
                 <div>
@@ -292,10 +341,32 @@ export default function CheckoutPage() {
                 </div>
               </div>
             ) : (
-              <div className="mt-5 space-y-1.5 rounded-sm border border-border-subtle bg-surface-warm p-4 text-xs text-ink-secondary">
+              <div className="mt-5 space-y-3 rounded-sm border border-border-subtle bg-surface-warm p-4 text-xs text-ink-secondary">
+                {pickupLocations.length > 1 && (
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-[0.1em] text-brand-charcoal">
+                      Select Pickup Branch
+                    </label>
+                    <select
+                      value={flagship.id}
+                      onChange={(e) => setSelectedPickupId(e.target.value)}
+                      className="mt-1 h-9 w-full rounded-sm border border-border-default bg-white px-2.5 text-xs font-medium text-brand-charcoal"
+                    >
+                      {pickupLocations.map((loc) => (
+                        <option key={loc.id} value={loc.id}>
+                          {loc.name} — {loc.streetAddress}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
                 <p className="text-sm font-semibold text-brand-charcoal">{flagship.name}</p>
                 <p>
-                  <strong>Pickup Address:</strong> {flagship.streetAddress}, {flagship.state}
+                  <strong>Pickup Address:</strong> {flagship.streetAddress}, {flagship.city},{' '}
+                  {flagship.state}
+                </p>
+                <p>
+                  <strong>Hours:</strong> {flagship.operatingHours}
                 </p>
                 <p>
                   <strong>Instructions:</strong> {flagship.pickupInstructions}

@@ -12,8 +12,15 @@ const TICKER_TEXT = 'EST. DELIVERY: 24–48 HRS IN LAGOS · 48–72 HRS NATIONWI
 
 export function Header() {
   const pathname = usePathname();
-  const { cartCount, wishlist, setCartOpen, setSearchOpen, activeStorefrontBrands, categories } =
-    useStore();
+  const {
+    cartCount,
+    wishlist,
+    setCartOpen,
+    setSearchOpen,
+    activeStorefrontBrands,
+    categories,
+    storeSettings,
+  } = useStore();
   const [megaOpen, setMegaOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -48,7 +55,7 @@ export function Header() {
               <div key={dup} aria-hidden={dup === 1} className="flex shrink-0 items-center">
                 {Array.from({ length: 4 }).map((_, i) => (
                   <span key={`${dup}-${i}`} className="inline-flex shrink-0 items-center whitespace-nowrap">
-                    <span className="px-6">{TICKER_TEXT}</span>
+                    <span className="px-6">{storeSettings.tickerText || TICKER_TEXT}</span>
                     <span className="text-brand-terracotta">•</span>
                   </span>
                 ))}
@@ -320,9 +327,9 @@ export function Header() {
                 </div>
                 <div className="mt-6 border-t border-border-subtle pt-4">
                   <p className="text-[11px] leading-relaxed text-ink-secondary">
-                    Visit {PROTOTYPE_CONFIG.storeAddress} or message{' '}
+                    Visit {storeSettings.storeAddress} or message{' '}
                     <span className="font-medium text-brand-charcoal">
-                      {PROTOTYPE_CONFIG.whatsappDisplay}
+                      {storeSettings.whatsappDisplay}
                     </span>
                     .
                   </p>
@@ -388,7 +395,7 @@ export function Header() {
 
             <div className="border-t border-border-subtle px-5 py-4 text-[11px] text-ink-muted">
               <p className="italic">{PROTOTYPE_CONFIG.tagline}</p>
-              <p className="mt-1">{PROTOTYPE_CONFIG.storeAddress}</p>
+              <p className="mt-1">{storeSettings.storeAddress}</p>
             </div>
           </div>
         </div>

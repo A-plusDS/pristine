@@ -1,5 +1,5 @@
 import { DELIVERY_ZONES, PROTOTYPE_CONFIG } from '@/data/catalog';
-import { DeliveryZoneId, FulfillmentType, Order, PromoCode } from '@/types/commerce';
+import { DeliveryZone, DeliveryZoneId, FulfillmentType, Order, PromoCode } from '@/types/commerce';
 
 export function formatNaira(amount: number): string {
   return `₦${Math.round(amount).toLocaleString('en-NG')}`;
@@ -7,11 +7,15 @@ export function formatNaira(amount: number): string {
 
 export function getShippingFeeForZone(
   fulfillmentType: FulfillmentType,
-  deliveryZone?: DeliveryZoneId
+  deliveryZone?: DeliveryZoneId,
+  deliveryZones: DeliveryZone[] = DELIVERY_ZONES
 ): number {
   if (fulfillmentType === 'STORE_PICKUP') return 0;
-  const matched = DELIVERY_ZONES.find((z) => z.id === deliveryZone) ?? DELIVERY_ZONES[0];
-  return matched.sampleFee;
+  const activeZones = deliveryZones.filter((z) => z.isActive !== false);
+  const pool = activeZones.length > 0 ? activeZones : DELIVERY_ZONES;
+  const matched =
+    pool.find((z) => z.slug === deliveryZone || z.id === deliveryZone) ?? pool[0];
+  return matched?.sampleFee ?? 0;
 }
 
 export function calculatePromoDiscount(
@@ -51,11 +55,16 @@ export function calculateServerOrderTotals(params: {
   items: { unitPrice: number; quantity: number }[];
   fulfillmentType: FulfillmentType;
   deliveryZone?: DeliveryZoneId;
+  deliveryZones?: DeliveryZone[];
   promo: Pick<PromoCode, 'discountType' | 'value' | 'minOrderValue' | 'isActive' | 'usesCount' | 'maxUses'> | null;
 }) {
   const subtotal = params.items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
   const { discountAmount, freeShipping } = calculatePromoDiscount(subtotal, params.promo);
-  const rawShipping = getShippingFeeForZone(params.fulfillmentType, params.deliveryZone);
+  const rawShipping = getShippingFeeForZone(
+    params.fulfillmentType,
+    params.deliveryZone,
+    params.deliveryZones
+  );
   const shippingFee = freeShipping ? 0 : rawShipping;
   const totalAmount = Math.max(0, subtotal - discountAmount + shippingFee);
 

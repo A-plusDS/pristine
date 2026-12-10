@@ -30,6 +30,8 @@ export default function ProductDetailPage() {
   const {
     publicProducts,
     categories,
+    pickupLocations,
+    storeSettings,
     getPublicProductBySlug,
     wishlist,
     toggleWishlist,
@@ -233,9 +235,9 @@ export default function ProductDetailPage() {
             {product.priceState.mode === 'VISIBLE' ? (
               <div className="flex items-baseline gap-3 tabular-nums">
                 <span className="text-2xl font-semibold text-brand-charcoal">
-                  {formatNaira(product.priceState.effectivePrice)}
+                  {formatNaira(selectedVariant?.priceOverride ?? product.priceState.effectivePrice)}
                 </span>
-                {product.priceState.salePrice && (
+                {!selectedVariant?.priceOverride && product.priceState.salePrice && (
                   <span className="text-base text-ink-muted line-through">
                     {formatNaira(product.priceState.basePrice)}
                   </span>
@@ -451,28 +453,35 @@ export default function ProductDetailPage() {
             <div className="flex items-start gap-2.5">
               <Truck className="mt-0.5 h-4 w-4 shrink-0 text-brand-terracotta" />
               <span>
-                <strong className="text-brand-charcoal">Home Delivery:</strong> Estimated 24–48
-                hours within Lagos and 48–72 hours nationwide.
+                <strong className="text-brand-charcoal">Home Delivery:</strong>{' '}
+                {storeSettings.deliveryEstimateLagos} · {storeSettings.deliveryEstimateNationwide}.
               </span>
             </div>
             <div className="flex items-start gap-2.5">
               <Store className="mt-0.5 h-4 w-4 shrink-0 text-brand-terracotta" />
               <span>
-                <strong className="text-brand-charcoal">In-Store Pickup:</strong> Collect free at
-                Block 117, T.F. Kuboye Road, Lekki, Lagos.
+                <strong className="text-brand-charcoal">In-Store Pickup:</strong> Collect free at{' '}
+                {pickupLocations[0]
+                  ? `${pickupLocations[0].streetAddress}, ${pickupLocations[0].city}, ${pickupLocations[0].state}`
+                  : storeSettings.storeAddress}
+                .
               </span>
             </div>
-            <div className="flex items-start gap-2.5">
-              <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand-terracotta" />
-              <span>
-                <strong className="text-brand-charcoal">Fabric &amp; Fit:</strong>{' '}
-                {product.detailsMaterial}
-              </span>
-            </div>
-            <div className="rounded-sm bg-surface-warm p-3.5">
-              <p className="font-semibold text-brand-charcoal">Care Instructions</p>
-              <p className="mt-1">{product.careInstructions}</p>
-            </div>
+            {product.detailsMaterial?.trim() && (
+              <div className="flex items-start gap-2.5">
+                <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand-terracotta" />
+                <span>
+                  <strong className="text-brand-charcoal">Fabric &amp; Fit:</strong>{' '}
+                  {product.detailsMaterial}
+                </span>
+              </div>
+            )}
+            {product.careInstructions?.trim() && (
+              <div className="rounded-sm bg-surface-warm p-3.5">
+                <p className="font-semibold text-brand-charcoal">Care Instructions</p>
+                <p className="mt-1">{product.careInstructions}</p>
+              </div>
+            )}
           </div>
         </div>
       </div>

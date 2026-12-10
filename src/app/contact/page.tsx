@@ -8,7 +8,7 @@ import { ScrollReveal } from '@/components/ScrollReveal';
 import { useStore } from '@/store/useStore';
 
 export default function ContactPage() {
-  const { pickupLocations } = useStore();
+  const { pickupLocations, storeSettings } = useStore();
   const flagship = pickupLocations[0];
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -17,7 +17,8 @@ export default function ContactPage() {
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
 
-  const whatsappUrl = `https://wa.me/${PROTOTYPE_CONFIG.whatsappNumberRaw}?text=${encodeURIComponent(
+  const waNum = storeSettings.whatsappNumberRaw || PROTOTYPE_CONFIG.whatsappNumberRaw;
+  const whatsappUrl = `https://wa.me/${waNum}?text=${encodeURIComponent(
     'Hello Pristine, please I have a quick question about an order or store pickup.'
   )}`;
 
@@ -69,7 +70,7 @@ export default function ContactPage() {
                   {flagship?.name ?? 'Pristine Fashion Closet — Lekki'}
                 </p>
                 <p className="text-ink-secondary">
-                  {flagship?.streetAddress ?? PROTOTYPE_CONFIG.storeAddress},{' '}
+                  {flagship?.streetAddress ?? storeSettings.storeAddress},{' '}
                   {flagship?.state ?? 'Lagos'}
                 </p>
               </div>
@@ -87,7 +88,7 @@ export default function ContactPage() {
               <Phone className="mt-0.5 h-5 w-5 shrink-0 text-brand-terracotta" />
               <div>
                 <p className="font-semibold text-brand-charcoal">WhatsApp Business Line</p>
-                <p className="text-ink-secondary">{PROTOTYPE_CONFIG.whatsappDisplay}</p>
+                <p className="text-ink-secondary">{storeSettings.whatsappDisplay}</p>
               </div>
             </div>
             <div className="flex items-start gap-3">
@@ -95,10 +96,10 @@ export default function ContactPage() {
               <div>
                 <p className="font-semibold text-brand-charcoal">Email</p>
                 <a
-                  href={`mailto:${PROTOTYPE_CONFIG.supportEmail}`}
+                  href={`mailto:${storeSettings.supportEmail}`}
                   className="break-all text-ink-secondary hover:text-brand-terracotta"
                 >
-                  {PROTOTYPE_CONFIG.supportEmail}
+                  {storeSettings.supportEmail}
                 </a>
               </div>
             </div>

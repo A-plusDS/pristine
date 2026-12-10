@@ -12,14 +12,40 @@ export function QuickBuyDrawer() {
     quickBuyProductId,
     closeQuickBuy,
     publicProducts,
+    storeSettings,
     addToCart,
     setCartOpen,
   } = useStore();
 
-  const product = useMemo(
+  const activeProduct = useMemo(
     () => publicProducts.find((p) => p.id === quickBuyProductId) ?? null,
     [publicProducts, quickBuyProductId]
   );
+
+  const [renderedProduct, setRenderedProduct] = useState<typeof activeProduct>(null);
+  const [panelVisible, setPanelVisible] = useState(false);
+
+  useEffect(() => {
+    if (activeProduct && activeProduct.priceState.mode === 'VISIBLE') {
+      setRenderedProduct(activeProduct);
+      let raf2 = 0;
+      const raf1 = requestAnimationFrame(() => {
+        raf2 = requestAnimationFrame(() => setPanelVisible(true));
+      });
+      return () => {
+        cancelAnimationFrame(raf1);
+        cancelAnimationFrame(raf2);
+      };
+    }
+
+    setPanelVisible(false);
+    const timer = window.setTimeout(() => {
+      setRenderedProduct(null);
+    }, 320);
+    return () => window.clearTimeout(timer);
+  }, [activeProduct]);
+
+  const product = renderedProduct;
 
   const uniqueColors = useMemo(() => {
     if (!product) return [];
@@ -48,6 +74,7 @@ export function QuickBuyDrawer() {
   const variantsForColor = product.variants.filter((v) => v.colorName === selectedColor);
   const selectedVariant =
     variantsForColor.find((v) => v.id === selectedVariantId) ?? variantsForColor[0];
+  const displayUnitPrice = selectedVariant?.priceOverride ?? product.priceState.effectivePrice;
 
   const handleColorPick = (colorName: string) => {
     setSelectedColor(colorName);
@@ -78,14 +105,18 @@ export function QuickBuyDrawer() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-brand-charcoal/45 backdrop-blur-[2px]"
+      className={`fixed inset-0 z-50 flex justify-end backdrop-blur-[2px] transition-colors duration-300 ease-out ${
+        panelVisible ? 'bg-brand-charcoal/45' : 'pointer-events-none bg-brand-charcoal/0'
+      }`}
       role="dialog"
       aria-modal="true"
       aria-label={`Quick Buy ${product.title}`}
       onClick={closeQuickBuy}
     >
       <div
-        className="animate-slide-in-right flex h-full w-full max-w-md flex-col bg-brand-porcelain shadow-lg"
+        className={`flex h-full w-full max-w-md flex-col bg-brand-porcelain shadow-2xl transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform ${
+          panelVisible ? 'translate-x-0' : 'translate-x-full'
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-border-subtle px-6 py-4">
@@ -107,25 +138,26 @@ export function QuickBuyDrawer() {
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-6 py-5">
-          <div className="flex gap-4">
+        <div className="flex-1 overflow-x-hidden overflow-y-auto px-6 py-5">
+          <div className="flex items-start gap-4">
             <img
               src={product.images[0]?.url}
               alt={product.title}
-              className="h-28 w-22 rounded-sm object-cover object-top bg-surface-warm border border-border-subtle"
+              className="h-28 w-24 shrink-0 rounded-sm border border-border-subtle bg-surface-warm object-cover object-top"
             />
-            <div className="flex-1">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-terracotta">
-                {product.brandName} <span className="font-normal text-ink-muted">· {product.subCategory}</span>
+            <div className="min-w-0 flex-1">
+              <p className="break-words text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-terracotta">
+                {product.brandName}{' '}
+                <span className="font-normal text-ink-muted">· {product.subCategory}</span>
               </p>
-              <h3 className="mt-1 text-base font-semibold text-brand-charcoal">
+              <h3 className="mt-1 break-words text-base font-semibold leading-snug text-brand-charcoal">
                 {product.title}
               </h3>
-              <div className="mt-2 flex items-baseline gap-2 tabular-nums">
+              <div className="mt-2 flex flex-wrap items-baseline gap-2 tabular-nums">
                 <span className="text-lg font-semibold text-brand-charcoal">
-                  {formatNaira(product.priceState.effectivePrice)}
+                  {formatNaira(displayUnitPrice)}
                 </span>
-                {product.priceState.salePrice && (
+                {!selectedVariant?.priceOverride && product.priceState.salePrice && (
                   <span className="text-xs text-ink-muted line-through">
                     {formatNaira(product.priceState.basePrice)}
                   </span>
@@ -253,9 +285,7 @@ export function QuickBuyDrawer() {
 
           <div className="mt-5 flex items-center gap-2 text-xs text-ink-secondary">
             <Check className="h-4 w-4 shrink-0 text-status-success" />
-            <span>
-              Est. delivery: 24–48 hrs in Lagos · 48–72 hrs nationwide, or free Lekki store pickup.
-            </span>
+            <span>{storeSettings.deliverySummaryShort}</span>
           </div>
         </div>
 
@@ -266,7 +296,7 @@ export function QuickBuyDrawer() {
             onClick={handleBuyNow}
             className="flex h-12 w-full items-center justify-center gap-2 rounded-md bg-brand-terracotta px-5 text-sm font-medium tracking-[0.04em] text-brand-porcelain transition-all hover:bg-brand-burnt-orange hover:shadow-terracotta disabled:cursor-not-allowed disabled:opacity-50"
           >
-            Buy Now — {formatNaira(product.priceState.effectivePrice * qty)}
+            Buy Now — {formatNaira(displayUnitPrice * qty)}
             <ArrowRight className="h-4 w-4" />
           </button>
           <button

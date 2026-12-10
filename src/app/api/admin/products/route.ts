@@ -3,7 +3,9 @@ import { revalidatePath } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireAdmin } from '@/lib/auth';
+import { revalidateStorefrontCache } from '@/lib/catalog-service';
 import { prisma } from '@/lib/prisma';
+import { isSafeMediaUrl } from '@/lib/upload-validation';
 
 const variantSchema = z.object({
   id: z.string().optional(),
@@ -20,7 +22,7 @@ const variantSchema = z.object({
 
 const imageSchema = z.object({
   id: z.string().optional(),
-  url: z.string().trim().min(1),
+  url: z.string().trim().min(1).refine(isSafeMediaUrl, 'Image URL must use HTTPS or /images/.'),
   alt: z.string().trim().max(255).optional(),
   colorName: z.string().trim().max(80).optional(),
   isPrimary: z.boolean().optional(),
@@ -46,7 +48,13 @@ const saveProductSchema = z.object({
   badge: z.string().trim().max(60).optional().nullable(),
   hasDemoVideo: z.boolean().optional(),
   videoCaption: z.string().trim().max(255).optional().nullable(),
-  videoUrl: z.string().trim().max(2000).optional().nullable(),
+  videoUrl: z
+    .string()
+    .trim()
+    .max(2000)
+    .refine((u) => !u || isSafeMediaUrl(u), 'Video URL must use HTTPS.')
+    .optional()
+    .nullable(),
   images: z.array(imageSchema).min(1),
   variants: z.array(variantSchema).min(1),
 });
@@ -250,6 +258,7 @@ export async function POST(request: NextRequest) {
       });
     });
 
+    revalidateStorefrontCache();
     revalidatePath('/');
     revalidatePath('/shop');
     revalidatePath('/brands');
@@ -284,6 +293,7 @@ export async function PATCH(request: NextRequest) {
         where: { id },
         data: { isPriceVisible: !product.isPriceVisible },
       });
+      revalidateStorefrontCache();
       revalidatePath('/');
       revalidatePath('/shop');
       revalidatePath(`/product/${updated.slug}`);
@@ -295,6 +305,7 @@ export async function PATCH(request: NextRequest) {
         where: { id },
         data: { isPublished: !product.isPublished },
       });
+      revalidateStorefrontCache();
       revalidatePath('/');
       revalidatePath('/shop');
       revalidatePath('/brands');
@@ -322,6 +333,7 @@ export async function PATCH(request: NextRequest) {
           },
         });
       });
+      revalidateStorefrontCache();
       return NextResponse.json({ ok: true, stockQuantity: newStock });
     }
 
@@ -353,6 +365,7 @@ export async function DELETE(request: NextRequest) {
         where: { id: parsed.data.id },
         data: { isPublished: false },
       });
+      revalidateStorefrontCache();
       return NextResponse.json({
         ok: true,
         archived: true,
@@ -361,6 +374,7 @@ export async function DELETE(request: NextRequest) {
     }
 
     await prisma.product.delete({ where: { id: parsed.data.id } });
+    revalidateStorefrontCache();
     revalidatePath('/');
     revalidatePath('/shop');
     revalidatePath('/brands');

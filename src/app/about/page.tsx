@@ -1,8 +1,17 @@
+import type { Metadata } from 'next';
 import React from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { BrandLogo } from '@/components/BrandLogo';
 import { ScrollReveal } from '@/components/ScrollReveal';
+import { StoreImage } from '@/components/StoreImage';
+
+export const metadata: Metadata = {
+  title: 'About Pristine Fashion Closet — Since 2017',
+  description:
+    'Discover the story behind Pristine Fashion Closet — curated contemporary menswear in Lekki, Lagos since 2017.',
+  alternates: { canonical: '/about' },
+};
 
 export default function AboutPage() {
   return (
@@ -41,18 +50,24 @@ export default function AboutPage() {
         <div className="lg:col-span-6">
           <div className="grid grid-cols-2 gap-4">
             <ScrollReveal direction="up" delayMs={80}>
-              <img
-                src="/images/prod-set-terracotta.jpg"
-                alt="Pristine terracotta linen matching set"
-                className="aspect-[4/5] w-full rounded-md border border-border-subtle object-cover object-top"
-              />
+              <div className="relative aspect-[4/5] w-full overflow-hidden rounded-md border border-border-subtle bg-surface-warm">
+                <StoreImage
+                  src="/images/prod-set-terracotta.jpg"
+                  alt="Pristine terracotta linen matching set"
+                  sizes="(max-width: 1024px) 50vw, 25vw"
+                  className="object-cover object-top"
+                />
+              </div>
             </ScrollReveal>
             <ScrollReveal direction="up" delayMs={180}>
-              <img
-                src="/images/prod-outerwear-jacket.jpg"
-                alt="Pristine structured overshirt jacket"
-                className="mt-6 aspect-[4/5] w-full rounded-md border border-border-subtle object-cover object-top"
-              />
+              <div className="relative mt-6 aspect-[4/5] w-full overflow-hidden rounded-md border border-border-subtle bg-surface-warm">
+                <StoreImage
+                  src="/images/prod-outerwear-jacket.jpg"
+                  alt="Pristine structured overshirt jacket"
+                  sizes="(max-width: 1024px) 50vw, 25vw"
+                  className="object-cover object-top"
+                />
+              </div>
             </ScrollReveal>
           </div>
         </div>

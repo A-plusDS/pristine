@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { Heart, MessageCircle } from 'lucide-react';
+import { StoreImage } from '@/components/StoreImage';
 import { buildWhatsAppEnquiryUrl, formatNaira, useStore } from '@/store/useStore';
 import { PublicProduct } from '@/types/commerce';
 
@@ -37,23 +38,23 @@ export function ProductCard({ product }: ProductCardProps) {
   return (
     <article className="group flex flex-col">
       <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#F6F6F6]">
-        <Link href={`/product/${product.slug}`} className="block h-full w-full">
+        <Link href={`/product/${product.slug}`} className="relative block h-full w-full">
           {primaryImage && (
-            <img
+            <StoreImage
               src={primaryImage.url}
               alt={primaryImage.alt}
-              loading="lazy"
-              className={`h-full w-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.03] ${
+              sizes="(max-width: 768px) 50vw, 25vw"
+              className={`object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.03] ${
                 secondaryImage ? 'transition-opacity duration-300 group-hover:opacity-0' : ''
               }`}
             />
           )}
           {secondaryImage && (
-            <img
+            <StoreImage
               src={secondaryImage.url}
               alt={secondaryImage.alt}
-              loading="lazy"
-              className="absolute inset-0 h-full w-full object-cover object-top opacity-0 transition-all duration-700 ease-out group-hover:scale-[1.03] group-hover:opacity-100"
+              sizes="(max-width: 768px) 50vw, 25vw"
+              className="object-cover object-top opacity-0 transition-all duration-700 ease-out group-hover:scale-[1.03] group-hover:opacity-100"
             />
           )}
         </Link>

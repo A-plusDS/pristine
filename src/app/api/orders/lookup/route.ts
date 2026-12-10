@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { mapPrismaOrder } from '@/lib/catalog-service';
-import { normalizePhoneDigits } from '@/lib/pricing';
+import { formatWhatsAppPhoneDigits, normalizePhoneDigits } from '@/lib/pricing';
 import { isDatabaseConfigured, prisma } from '@/lib/prisma';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 
@@ -23,6 +23,19 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Order reference is required.' }, { status: 400 });
   }
 
+  if (phone) {
+    const perOrderRl = checkRateLimit(`order-lookup:${orderNumber}:${ip}`, {
+      limit: 8,
+      windowMs: 5 * 60_000,
+    });
+    if (!perOrderRl.allowed) {
+      return NextResponse.json(
+        { error: 'Too many phone verification attempts for this order. Please try again later.' },
+        { status: 429 }
+      );
+    }
+  }
+
   if (!isDatabaseConfigured()) {
     return NextResponse.json({ error: 'Order lookup requires live database.' }, { status: 503 });
   }
@@ -43,11 +56,15 @@ export async function GET(request: NextRequest) {
       .map((s) => s.trim())
       .includes(dbOrder.orderNumber);
 
+    const canonicalReq = formatWhatsAppPhoneDigits(phone || '');
+    const canonicalOrder = formatWhatsAppPhoneDigits(dbOrder.customerPhone);
     const reqDigits = normalizePhoneDigits(phone || '');
     const orderDigits = normalizePhoneDigits(dbOrder.customerPhone);
     const phoneMatches =
-      reqDigits.length >= 4 &&
-      (orderDigits.endsWith(reqDigits) || reqDigits.endsWith(orderDigits.slice(-8)));
+      canonicalReq.length >= 10 &&
+      canonicalOrder.length >= 10 &&
+      (canonicalReq === canonicalOrder ||
+        (reqDigits.length >= 10 && orderDigits.length >= 10 && reqDigits === orderDigits));
 
     if (!hasSessionReceipt && !phoneMatches) {
       return NextResponse.json(

@@ -1,7 +1,9 @@
 import crypto from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { INITIAL_BRANDS, INITIAL_PRODUCTS } from '@/data/catalog';
+import { optimizeCloudinaryUrl } from '@/components/StoreImage';
 import { MAX_VIDEO_UPLOAD_BYTES, validateUploadFile, validateVideoUploadFile } from '@/lib/cloudinary';
+import { isSafeMediaUrl } from '@/lib/upload-validation';
 import { verifyPaystackSignature } from '@/lib/paystack';
 import {
   formatOrderStatusLabel,
@@ -259,5 +261,25 @@ describe('Fulfillment-aware order statuses', () => {
     expect(isUnpaidOnlineCheckout({ paymentMethod: 'PAYSTACK', paymentStatus: 'COMPLETED' })).toBe(false);
     expect(isUnpaidOnlineCheckout({ paymentMethod: 'PAYSTACK', paymentStatus: 'REFUNDED' })).toBe(false);
     expect(isUnpaidOnlineCheckout({ paymentMethod: 'WHATSAPP_ASSISTED', paymentStatus: 'UNPAID' })).toBe(false);
+  });
+});
+
+describe('Security & performance URL helpers', () => {
+  it('blocks unsafe media URLs while permitting local assets and HTTPS', () => {
+    expect(isSafeMediaUrl('/images/prod-shirt-cuban.jpg')).toBe(true);
+    expect(isSafeMediaUrl('https://res.cloudinary.com/demo/image/upload/v1/shirt.jpg')).toBe(true);
+    expect(isSafeMediaUrl('javascript:alert(1)')).toBe(false);
+    expect(isSafeMediaUrl('data:text/html,<script>alert(1)</script>')).toBe(false);
+    expect(isSafeMediaUrl('http://insecure.example.com/a.jpg')).toBe(false);
+    expect(isSafeMediaUrl('/images/../secret')).toBe(false);
+  });
+
+  it('injects Cloudinary f_auto,q_auto transforms safely on delivery URLs', () => {
+    expect(
+      optimizeCloudinaryUrl('https://res.cloudinary.com/opfm2nfl/image/upload/v123/shirt.jpg')
+    ).toBe('https://res.cloudinary.com/opfm2nfl/image/upload/f_auto,q_auto/v123/shirt.jpg');
+    expect(optimizeCloudinaryUrl('/images/prod-shirt-cuban.jpg')).toBe(
+      '/images/prod-shirt-cuban.jpg'
+    );
   });
 });

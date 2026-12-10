@@ -14,6 +14,7 @@ import {
   formatNaira,
   useStore,
 } from '@/store/useStore';
+import { StoreImage } from '@/components/StoreImage';
 import { ScrollReveal } from './ScrollReveal';
 
 interface OutfitHotspot {
@@ -150,12 +151,12 @@ export function ShopTheLookSection() {
       <div className="mt-7 grid grid-cols-1 items-start gap-7 lg:mt-10 lg:grid-cols-12 lg:items-stretch lg:gap-10">
         {/* Left: Editorial Flat-Lay with Numbered Pins */}
         <ScrollReveal direction="left" className="lg:col-span-6">
-          <div className="relative overflow-hidden rounded-sm border border-border-subtle/60 bg-[#F7F3EC]">
-            <img
+          <div className="relative aspect-[3/4] w-full overflow-hidden rounded-sm border border-border-subtle/60 bg-[#F7F3EC]">
+            <StoreImage
               src="/images/prod-flatlay-outfit.jpg"
               alt="Complete Pristine menswear outfit flat-lay — burnt-terracotta overshirt, crisp white shirt, charcoal trousers, cap, leather crossbody bag, belt, and off-white leather sneakers"
-              loading="eager"
-              className="aspect-[3/4] w-full object-cover object-center"
+              sizes="(max-width: 1024px) 100vw, 48vw"
+              className="object-cover object-center"
             />
             {resolvedHotspots.map((hs) => {
               const isActive = hs.id === activeItem.id;

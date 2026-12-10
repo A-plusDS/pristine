@@ -2,8 +2,18 @@ import { revalidatePath } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireAdmin } from '@/lib/auth';
+import { revalidateStorefrontCache } from '@/lib/catalog-service';
 import { prisma } from '@/lib/prisma';
+import { isSafeMediaUrl } from '@/lib/upload-validation';
 import { slugifyBrandName } from '@/types/commerce';
+
+const safeOptionalMediaUrl = z
+  .string()
+  .trim()
+  .max(2000)
+  .refine((u) => !u || isSafeMediaUrl(u), 'Image URL must use HTTPS or /images/.')
+  .optional()
+  .nullable();
 
 const createCategorySchema = z.object({
   name: z.string().trim().min(2).max(100),
@@ -11,7 +21,7 @@ const createCategorySchema = z.object({
   description: z.string().trim().max(500).default(''),
   subCategories: z.array(z.string().trim().min(1)).default([]),
   sizeScale: z.array(z.string().trim().min(1)).default([]),
-  imageUrl: z.string().trim().max(2000).optional().nullable(),
+  imageUrl: safeOptionalMediaUrl,
   displayOrder: z.number().int().min(0).default(0),
   isActive: z.boolean().default(true),
 });
@@ -24,7 +34,7 @@ const patchSchema = z.discriminatedUnion('target', [
     description: z.string().trim().max(500).optional(),
     subCategories: z.array(z.string().trim().min(1)).optional(),
     sizeScale: z.array(z.string().trim().min(1)).optional(),
-    imageUrl: z.string().trim().max(2000).optional().nullable(),
+    imageUrl: safeOptionalMediaUrl,
     displayOrder: z.number().int().min(0).optional(),
     isActive: z.boolean().optional(),
   }),
@@ -42,6 +52,7 @@ const deleteCategorySchema = z.object({
 });
 
 function revalidateCatalogPaths() {
+  revalidateStorefrontCache();
   revalidatePath('/');
   revalidatePath('/shop');
   revalidatePath('/categories');

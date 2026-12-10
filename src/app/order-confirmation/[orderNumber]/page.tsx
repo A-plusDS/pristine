@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
 import {
@@ -20,7 +20,7 @@ import {
 } from '@/store/useStore';
 import { Order } from '@/types/commerce';
 
-export default function OrderConfirmationPage() {
+function OrderConfirmationInner() {
   const params = useParams<{ orderNumber: string }>();
   const searchParams = useSearchParams();
   const orderNumber = params?.orderNumber ?? '';
@@ -414,5 +414,19 @@ export default function OrderConfirmationPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function OrderConfirmationPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-container px-4 py-16">
+          <PristineLoader size="lg" label="Loading order confirmation..." />
+        </div>
+      }
+    >
+      <OrderConfirmationInner />
+    </Suspense>
   );
 }

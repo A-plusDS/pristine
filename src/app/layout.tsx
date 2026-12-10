@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Inter, Montserrat } from 'next/font/google';
 import React, { Suspense } from 'react';
 import { NavigationProgress } from '@/components/NavigationProgress';
 import { StorefrontShell } from '@/components/StorefrontShell';
@@ -6,12 +7,63 @@ import { getStorefrontBootstrap } from '@/lib/catalog-service';
 import { StoreProvider } from '@/store/useStore';
 import './globals.css';
 
-export const dynamic = 'force-dynamic';
+const inter = Inter({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  display: 'swap',
+  variable: '--font-inter',
+});
+
+const montserrat = Montserrat({
+  subsets: ['latin'],
+  weight: ['600', '700'],
+  display: 'swap',
+  variable: '--font-montserrat',
+});
+
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/+$/, '') ||
+  'https://pristinefashioncloset.com';
 
 export const metadata: Metadata = {
-  title: 'Pristine Fashion Closet — Contemporary Men’s Fashion | Since 2017',
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: 'Pristine Fashion Closet — Contemporary Men’s Fashion | Since 2017',
+    template: '%s | Pristine Fashion Closet',
+  },
   description:
-    'Fashion too clean to be unseen. Discover contemporary men’s matching sets, shirts, trousers, outerwear, footwear, and accessories from Pristine Fashion Closet.',
+    'Fashion too clean to be unseen. Discover contemporary men’s matching sets, Cuban shirts, pleated trousers, outerwear, footwear, and accessories in Lekki, Lagos & nationwide.',
+  keywords: [
+    'Pristine Fashion Closet',
+    'Menswear Lagos',
+    'Luxury menswear Lekki',
+    'Contemporary men clothing Nigeria',
+    'Matching sets men Lagos',
+    'Men shirts trousers sneakers Nigeria',
+  ],
+  openGraph: {
+    type: 'website',
+    locale: 'en_NG',
+    siteName: 'Pristine Fashion Closet',
+    title: 'Pristine Fashion Closet — Contemporary Men’s Fashion',
+    description:
+      'Clean, contemporary men’s fashion curated in Lekki, Lagos with fast Lagos & nationwide delivery.',
+    images: [
+      {
+        url: '/images/hero-chocolate-apparel.jpg',
+        width: 1200,
+        height: 630,
+        alt: 'Pristine Fashion Closet curated menswear collection',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Pristine Fashion Closet — Contemporary Men’s Fashion',
+    description:
+      'Clean, contemporary men’s fashion curated in Lekki, Lagos with fast Lagos & nationwide delivery.',
+    images: ['/images/hero-chocolate-apparel.jpg'],
+  },
   icons: {
     icon: '/brand/pristine-favicon.svg',
     shortcut: '/brand/pristine-favicon.svg',
@@ -27,15 +79,7 @@ export default async function RootLayout({
   const initialStorefront = await getStorefrontBootstrap();
 
   return (
-    <html lang="en">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;1,400&family=Montserrat:wght@600;700&display=swap"
-          rel="stylesheet"
-        />
-      </head>
+    <html lang="en" className={`${inter.variable} ${montserrat.variable}`}>
       <body className="min-h-screen bg-brand-porcelain font-sans text-brand-charcoal antialiased">
         <Suspense fallback={null}>
           <NavigationProgress />

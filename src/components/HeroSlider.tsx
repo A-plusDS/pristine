@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
+import { StoreImage } from '@/components/StoreImage';
 
 interface HeroStripItem {
   id: string;
@@ -44,11 +45,12 @@ export function HeroSlider() {
                   key={`${dupIdx}-${panel.id}`}
                   className="relative h-full w-[145vw] shrink-0 overflow-hidden sm:w-[115vw] md:w-[88vw] lg:w-[76vw]"
                 >
-                  <img
+                  <StoreImage
                     src={panel.src}
                     alt={panel.alt}
-                    loading={dupIdx === 0 ? 'eager' : 'lazy'}
-                    className="h-full w-full object-cover object-center"
+                    priority={dupIdx === 0}
+                    sizes="(max-width: 640px) 145vw, (max-width: 768px) 115vw, 76vw"
+                    className="object-cover object-center"
                   />
                   {/* Soft dark-chocolate edge feathering so adjacent panels blend seamlessly */}
                   <div className="pointer-events-none absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-[#1D110B] to-transparent" />

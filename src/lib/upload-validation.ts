@@ -58,3 +58,30 @@ export function validateVideoUploadFile(file: { type: string; size: number; name
   }
   return { ok: true };
 }
+
+/** Ensures stored product/brand/banner/video URLs use relative local paths or HTTPS. */
+export function isSafeMediaUrl(rawUrl: string): boolean {
+  const url = rawUrl.trim();
+  if (!url) return false;
+  if (url.startsWith('/images/') || url.startsWith('/brand/')) {
+    return !url.includes('..');
+  }
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+/** Formats Cloudinary URLs as WhatsApp/OpenGraph-friendly <=1200px JPEG previews. */
+export function toSocialPreviewImageUrl(rawUrl: string): string {
+  const clean = rawUrl.trim();
+  const segment = '/image/upload/';
+  if (!clean.startsWith('https://res.cloudinary.com/')) return clean;
+  const idx = clean.indexOf(segment);
+  if (idx === -1) return clean;
+  return `${clean.slice(0, idx + segment.length)}w_1200,h_1200,c_limit,f_jpg,q_auto/${clean.slice(
+    idx + segment.length
+  )}`;
+}

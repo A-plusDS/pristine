@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireAdmin } from '@/lib/auth';
+import { revalidateStorefrontCache } from '@/lib/catalog-service';
 import { prisma } from '@/lib/prisma';
+import { isSafeMediaUrl } from '@/lib/upload-validation';
 import { normalizeBrandName, slugifyBrandName } from '@/types/commerce';
 
 const createBrandSchema = z.object({
@@ -12,7 +14,13 @@ const patchBrandSchema = z.object({
   id: z.string().uuid(),
   name: z.string().trim().min(1).max(120).optional(),
   isActive: z.boolean().optional(),
-  logoUrl: z.string().trim().max(2000).nullable().optional(),
+  logoUrl: z
+    .string()
+    .trim()
+    .max(2000)
+    .refine((u) => !u || isSafeMediaUrl(u), 'Logo URL must use HTTPS or /images/.')
+    .nullable()
+    .optional(),
 });
 
 const deleteBrandSchema = z.object({
@@ -62,6 +70,8 @@ export async function POST(request: NextRequest) {
         isActive: true,
       },
     });
+
+    revalidateStorefrontCache();
 
     return NextResponse.json({
       ok: true,
@@ -119,6 +129,8 @@ export async function PATCH(request: NextRequest) {
       where: { id },
       data,
     });
+
+    revalidateStorefrontCache();
 
     return NextResponse.json({
       ok: true,
@@ -187,6 +199,7 @@ export async function DELETE(request: NextRequest) {
       await prisma.brand.delete({ where: { id } });
     }
 
+    revalidateStorefrontCache();
     return NextResponse.json({ ok: true, affectedCount: linkedCount });
   } catch (err) {
     console.error('[Admin Brands DELETE] Error:', err);

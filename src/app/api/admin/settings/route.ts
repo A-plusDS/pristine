@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireAdmin } from '@/lib/auth';
-import { mapPrismaDeliveryZone } from '@/lib/catalog-service';
+import { mapPrismaDeliveryZone, revalidateStorefrontCache } from '@/lib/catalog-service';
 import { prisma } from '@/lib/prisma';
 import { slugifyBrandName } from '@/types/commerce';
 
@@ -77,6 +77,7 @@ const deleteSchema = z.object({
 });
 
 function revalidateAllStorefront() {
+  revalidateStorefrontCache();
   revalidatePath('/');
   revalidatePath('/shop');
   revalidatePath('/checkout');

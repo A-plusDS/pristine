@@ -2,15 +2,27 @@ import { Prisma } from '@prisma/client';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireAdmin } from '@/lib/auth';
+import { revalidateStorefrontCache } from '@/lib/catalog-service';
 import { prisma } from '@/lib/prisma';
+import { isSafeMediaUrl } from '@/lib/upload-validation';
 
 const bannerSchema = z.object({
   eyebrow: z.string().trim().min(1).max(160),
   headline: z.string().trim().min(1).max(255),
   subtext: z.string().trim().min(1).max(1000),
   ctaLabel: z.string().trim().min(1).max(120),
-  ctaHref: z.string().trim().min(1).max(255),
-  imageUrl: z.string().trim().min(1).max(2000),
+  ctaHref: z
+    .string()
+    .trim()
+    .min(1)
+    .max(255)
+    .refine((u) => u.startsWith('/') || isSafeMediaUrl(u), 'Banner link must be a valid route or HTTPS URL.'),
+  imageUrl: z
+    .string()
+    .trim()
+    .min(1)
+    .max(2000)
+    .refine(isSafeMediaUrl, 'Banner image URL must use HTTPS or /images/.'),
   isActive: z.boolean(),
 });
 
@@ -43,6 +55,7 @@ export async function PUT(request: NextRequest) {
       ? await prisma.promoBanner.update({ where: { id: existing.id }, data: parsed.data })
       : await prisma.promoBanner.create({ data: parsed.data });
 
+    revalidateStorefrontCache();
     return NextResponse.json({ ok: true, banner });
   } catch (err) {
     console.error('[Admin Banner PUT] Error:', err);

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireAdmin } from '@/lib/auth';
-import { mapPrismaOrder } from '@/lib/catalog-service';
+import { mapPrismaOrder, revalidateStorefrontCache } from '@/lib/catalog-service';
 import { sendOrderAlerts } from '@/lib/email';
 import { isValidStatusForFulfillment } from '@/lib/order-statuses';
 import { prisma } from '@/lib/prisma';
@@ -100,6 +100,7 @@ export async function PATCH(request: NextRequest) {
       });
 
       const mapped = mapPrismaOrder(updated);
+      revalidateStorefrontCache();
       sendOrderAlerts(mapped).catch(() => {});
       return NextResponse.json({ ok: true, order: mapped });
     }

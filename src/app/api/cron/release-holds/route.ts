@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidateStorefrontCache } from '@/lib/catalog-service';
 import { releaseExpiredInventoryHolds } from '@/lib/inventory-holds';
 import { isDatabaseConfigured } from '@/lib/prisma';
 
@@ -17,6 +18,7 @@ async function handleReleaseHolds(request: NextRequest) {
   }
 
   const releasedCount = await releaseExpiredInventoryHolds();
+  if (releasedCount > 0) revalidateStorefrontCache();
   return NextResponse.json({ ok: true, released: releasedCount });
 }
 

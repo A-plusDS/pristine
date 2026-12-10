@@ -1,3 +1,4 @@
+import { revalidateTag, unstable_cache } from 'next/cache';
 import {
   CATEGORIES,
   COLLECTIONS,
@@ -324,32 +325,15 @@ export function mapPrismaOrder(o: {
   };
 }
 
-export async function getStorefrontBootstrap(): Promise<StorefrontBootstrapData> {
-  if (!isDatabaseConfigured()) {
-    const publicProducts = INITIAL_PRODUCTS.filter((p) => p.isPublished).map((p) =>
-      serializePublicProduct(p, INITIAL_BRANDS)
-    );
-    const usedBrandIds = new Set(publicProducts.map((p) => p.brandId));
-    const activeStorefrontBrands = INITIAL_BRANDS.filter(
-      (b) => b.isActive && usedBrandIds.has(b.id)
-    ).sort((a, b) => a.name.localeCompare(b.name));
-
-    return {
-      mode: 'seed-fallback',
-      brands: INITIAL_BRANDS,
-      activeStorefrontBrands,
-      categories: CATEGORIES,
-      collections: COLLECTIONS,
-      publicProducts,
-      promoBanner: INITIAL_PROMO_BANNER,
-      pickupLocations: STORE_PICKUP_LOCATIONS,
-      deliveryZones: DELIVERY_ZONES,
-      storeSettings: DEFAULT_STORE_SETTINGS,
-    };
+export function revalidateStorefrontCache(): void {
+  try {
+    revalidateTag('storefront');
+  } catch {
+    // Ignore outside Next.js request lifecycle (e.g. unit tests or CLI scripts)
   }
+}
 
-  await releaseExpiredInventoryHolds().catch(() => 0);
-
+async function queryStorefrontBootstrap(): Promise<StorefrontBootstrapData> {
   const [
     dbBrands,
     dbCategories,
@@ -450,6 +434,39 @@ export async function getStorefrontBootstrap(): Promise<StorefrontBootstrapData>
     deliveryZones: dbZones.length > 0 ? dbZones.map(mapPrismaDeliveryZone) : DELIVERY_ZONES,
     storeSettings: mapPrismaStoreSettings(dbSettings),
   };
+}
+
+const getCachedStorefrontBootstrap = unstable_cache(
+  async () => queryStorefrontBootstrap(),
+  ['storefront-bootstrap-v1'],
+  { tags: ['storefront'], revalidate: 60 }
+);
+
+export async function getStorefrontBootstrap(): Promise<StorefrontBootstrapData> {
+  if (!isDatabaseConfigured()) {
+    const publicProducts = INITIAL_PRODUCTS.filter((p) => p.isPublished).map((p) =>
+      serializePublicProduct(p, INITIAL_BRANDS)
+    );
+    const usedBrandIds = new Set(publicProducts.map((p) => p.brandId));
+    const activeStorefrontBrands = INITIAL_BRANDS.filter(
+      (b) => b.isActive && usedBrandIds.has(b.id)
+    ).sort((a, b) => a.name.localeCompare(b.name));
+
+    return {
+      mode: 'seed-fallback',
+      brands: INITIAL_BRANDS,
+      activeStorefrontBrands,
+      categories: CATEGORIES,
+      collections: COLLECTIONS,
+      publicProducts,
+      promoBanner: INITIAL_PROMO_BANNER,
+      pickupLocations: STORE_PICKUP_LOCATIONS,
+      deliveryZones: DELIVERY_ZONES,
+      storeSettings: DEFAULT_STORE_SETTINGS,
+    };
+  }
+
+  return getCachedStorefrontBootstrap();
 }
 
 export async function getAdminBootstrap(): Promise<AdminBootstrapData> {

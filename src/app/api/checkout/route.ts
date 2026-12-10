@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { DELIVERY_ZONES, STORE_PICKUP_LOCATIONS } from '@/data/catalog';
-import { mapPrismaDeliveryZone, mapPrismaOrder } from '@/lib/catalog-service';
+import { mapPrismaDeliveryZone, mapPrismaOrder, revalidateStorefrontCache } from '@/lib/catalog-service';
 import { sendOrderAlerts } from '@/lib/email';
 import { releaseExpiredInventoryHolds } from '@/lib/inventory-holds';
 import { initializePaystackTransaction, isPaystackConfigured } from '@/lib/paystack';
@@ -439,6 +439,7 @@ export async function POST(request: NextRequest) {
       authorizationUrl,
       whatsappUrl: isWhatsApp ? buildWhatsAppOrderUrl(mappedOrder) : undefined,
     });
+    revalidateStorefrontCache();
 
     // Store signed recent order reference in HttpOnly cookie so confirmation page can verify ownership
     const existingCookie = request.cookies.get('pristine_recent_orders')?.value || '';

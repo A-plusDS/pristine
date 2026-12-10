@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import { StoreImage } from '@/components/StoreImage';
 import { useStore } from '@/store/useStore';
 import { Category, CategorySlug } from '@/types/commerce';
 import { ScrollReveal } from './ScrollReveal';
@@ -61,11 +62,11 @@ export function EditorialCategories({
             isActive ? 'ring-2 ring-brand-terracotta ring-offset-2' : ''
           }`}
         >
-          <img
+          <StoreImage
             src={cat.imageUrl}
             alt={cat.name}
-            loading="lazy"
-            className="h-full w-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+            sizes="(max-width: 640px) 46vw, (max-width: 1024px) 28vw, 24vw"
+            className="object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.04]"
           />
         </div>
         <div className="mt-2.5 flex items-center justify-between gap-2 border-b border-transparent pb-1 transition-colors duration-200 group-hover:border-border-subtle sm:mt-3.5 sm:pb-1.5">

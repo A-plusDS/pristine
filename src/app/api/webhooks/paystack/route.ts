@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { NextRequest, NextResponse } from 'next/server';
-import { mapPrismaOrder } from '@/lib/catalog-service';
+import { mapPrismaOrder, revalidateStorefrontCache } from '@/lib/catalog-service';
 import { sendOrderAlerts } from '@/lib/email';
 import { verifyPaystackSignature } from '@/lib/paystack';
 import { isDatabaseConfigured, prisma } from '@/lib/prisma';
@@ -126,6 +126,7 @@ export async function POST(request: NextRequest) {
     });
 
     if (settledOrder) {
+      revalidateStorefrontCache();
       sendOrderAlerts(settledOrder).catch((err) =>
         console.error('[Webhook Email] Failed:', err)
       );

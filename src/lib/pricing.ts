@@ -5,6 +5,89 @@ export function formatNaira(amount: number): string {
   return `₦${Math.round(amount).toLocaleString('en-NG')}`;
 }
 
+const FALLBACK_ZONE_ALIASES: { slug: string; keywords: string[] }[] = [
+  {
+    slug: 'sangotedo-epe',
+    keywords: ['sangotedo', 'epe', 'ibeju', 'bogije'],
+  },
+  {
+    slug: 'outskirts-of-lekki',
+    keywords: ['abraham adesanya', 'awoyaya', 'lakowe', 'ajah', 'vgc', 'victoria garden city'],
+  },
+  {
+    slug: 'within-lekki',
+    keywords: ['lekki'],
+  },
+  {
+    slug: 'other-states',
+    keywords: ['fct', 'ibadan', 'benin', 'rivers', 'owerri', 'kaduna', 'kwara', 'ondo', 'osun', 'uyo', 'calabar', 'abia'],
+  },
+];
+
+function containsLocationPhrase(haystack: string, phrase: string): boolean {
+  const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`, 'i').test(haystack);
+}
+
+function extractAreaTokens(areasCovered: string): string[] {
+  return areasCovered
+    .replace(/\band other states outside lagos\b/gi, '')
+    .split(/[,;/\n]+/)
+    .map((t) => t.trim().toLowerCase())
+    .filter((t) => t.length >= 3);
+}
+
+/**
+ * Matches an address/city/state against live delivery zones using each zone's configured
+ * `areasCovered` first (longest phrase first so admin zone edits apply immediately),
+ * then falls back to state/landmark aliases.
+ */
+export function detectDeliveryZoneFromLocation(
+  location: { street?: string; city?: string; state?: string },
+  deliveryZones: DeliveryZone[] = DELIVERY_ZONES
+): DeliveryZone | null {
+  const activeZones = deliveryZones.filter((z) => z.isActive !== false);
+  const pool = activeZones.length > 0 ? activeZones : DELIVERY_ZONES;
+
+  const streetAndCity = [location.street, location.city].filter(Boolean).join(' ').toLowerCase();
+  const stateLower = (location.state ?? '').trim().toLowerCase();
+  const fullText = [location.street, location.city, location.state].filter(Boolean).join(' ').toLowerCase();
+
+  if (!fullText.trim()) return null;
+
+  // 1. Explicit non-Lagos state -> Other States
+  if (stateLower && stateLower !== 'lagos' && stateLower !== 'lagos state') {
+    const otherStatesZone = pool.find((z) => (z.slug ?? z.id) === 'other-states');
+    if (otherStatesZone) return otherStatesZone;
+  }
+
+  // 2. Match live admin-configured `areasCovered` phrases (longest first)
+  const tokenMatches: { zone: DeliveryZone; len: number; order: number }[] = [];
+  for (const [idx, zone] of pool.entries()) {
+    for (const token of extractAreaTokens(zone.areasCovered ?? '')) {
+      if (containsLocationPhrase(streetAndCity || fullText, token)) {
+        tokenMatches.push({ zone, len: token.length, order: idx });
+      }
+    }
+  }
+  if (tokenMatches.length > 0) {
+    tokenMatches.sort((a, b) => b.len - a.len || a.order - b.order);
+    return tokenMatches[0].zone;
+  }
+
+  // 3. Fallback landmark/alias matching (e.g. generic "Lekki" or state alias)
+  for (const rule of FALLBACK_ZONE_ALIASES) {
+    const zone = pool.find((z) => (z.slug ?? z.id) === rule.slug);
+    if (!zone) continue;
+    const textToScan = rule.slug === 'other-states' ? fullText : streetAndCity || fullText;
+    if (rule.keywords.some((kw) => containsLocationPhrase(textToScan, kw))) {
+      return zone;
+    }
+  }
+
+  return null;
+}
+
 export function getShippingFeeForZone(
   fulfillmentType: FulfillmentType,
   deliveryZone?: DeliveryZoneId,

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { STORE_PICKUP_LOCATIONS } from '@/data/catalog';
 import { PristineInlineLoader, PristineLoader } from '@/components/PristineLoader';
+import { detectDeliveryZoneFromLocation } from '@/lib/pricing';
 import { formatNaira, useStore } from '@/store/useStore';
 import { DeliveryZoneId, FulfillmentType, PaymentMethod } from '@/types/commerce';
 
@@ -42,6 +43,8 @@ export default function CheckoutPage() {
   const [deliveryZone, setDeliveryZone] = useState<DeliveryZoneId>(
     deliveryZones[0]?.slug ?? deliveryZones[0]?.id ?? 'within-lekki'
   );
+  const [zoneManuallyPicked, setZoneManuallyPicked] = useState(false);
+  const [autoDetectedLabel, setAutoDetectedLabel] = useState<string | null>(null);
   const [selectedPickupId, setSelectedPickupId] = useState<string>(pickupLocations[0]?.id ?? '');
   const [street, setStreet] = useState('');
   const [city, setCity] = useState('Lagos');
@@ -60,6 +63,22 @@ export default function CheckoutPage() {
   const selectedZone =
     deliveryZones.find((z) => z.slug === deliveryZone || z.id === deliveryZone) ??
     deliveryZones[0];
+
+  const syncZoneFromAddress = (nextStreet: string, nextCity: string, nextState: string) => {
+    const detected = detectDeliveryZoneFromLocation(
+      { street: nextStreet, city: nextCity, state: nextState },
+      deliveryZones
+    );
+    if (!detected) {
+      setAutoDetectedLabel(null);
+      return;
+    }
+    const detectedKey = detected.slug ?? detected.id;
+    setAutoDetectedLabel(`${detected.name ?? detected.label} (${formatNaira(detected.sampleFee)})`);
+    if (!zoneManuallyPicked) {
+      setDeliveryZone(detectedKey);
+    }
+  };
   const flagship =
     pickupLocations.find((p) => p.id === selectedPickupId) ??
     pickupLocations[0] ??
@@ -273,32 +292,70 @@ export default function CheckoutPage() {
             {fulfillmentType === 'HOME_DELIVERY' ? (
               <div className="mt-5 space-y-4">
                 <div>
-                  <label className="block text-xs font-medium text-brand-charcoal">
-                    Delivery Location / Zone *
-                  </label>
-                  <select
-                    value={selectedZone?.slug ?? selectedZone?.id ?? deliveryZone}
-                    onChange={(e) => setDeliveryZone(e.target.value as DeliveryZoneId)}
-                    className="mt-1.5 h-11 w-full rounded-sm border border-border-default bg-surface-warm/50 px-3.5 text-sm focus:border-brand-terracotta focus:bg-white focus:outline-none"
-                  >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="block text-xs font-medium text-brand-charcoal">
+                      Select Approved Delivery Zone *
+                    </label>
+                    {autoDetectedLabel && (
+                      <span className="rounded-full bg-surface-accent-subtle px-2.5 py-0.5 text-[10px] font-semibold text-brand-burnt-orange">
+                        Matched address: {autoDetectedLabel}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="mt-2 divide-y divide-border-subtle overflow-hidden rounded-sm border border-border-default bg-white">
+                    <div className="hidden grid-cols-12 bg-surface-warm px-3.5 py-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-muted sm:grid">
+                      <span className="col-span-4">Category</span>
+                      <span className="col-span-6">Areas covered</span>
+                      <span className="col-span-2 text-right">Delivery</span>
+                    </div>
                     {deliveryZones.map((zone) => {
                       const val = zone.slug ?? zone.id;
+                      const isSelected = (selectedZone?.slug ?? selectedZone?.id) === val;
                       return (
-                        <option key={val} value={val}>
-                          {zone.name ?? zone.label} — {formatNaira(zone.sampleFee)} ({zone.etaNote})
-                        </option>
+                        <button
+                          key={val}
+                          type="button"
+                          onClick={() => {
+                            setDeliveryZone(val);
+                            setZoneManuallyPicked(true);
+                          }}
+                          className={`grid w-full grid-cols-12 items-start gap-2 px-3.5 py-2.5 text-left transition-colors ${
+                            isSelected
+                              ? 'bg-surface-accent-subtle/80 ring-1 ring-inset ring-brand-terracotta'
+                              : 'hover:bg-surface-warm/50'
+                          }`}
+                        >
+                          <div className="col-span-8 flex items-start gap-2 sm:col-span-4">
+                            <span
+                              className={`mt-1 h-3.5 w-3.5 shrink-0 rounded-full border ${
+                                isSelected
+                                  ? 'border-4 border-brand-terracotta bg-white'
+                                  : 'border-border-strong bg-white'
+                              }`}
+                            />
+                            <span className="text-xs font-semibold text-brand-charcoal">
+                              {zone.name ?? zone.label}
+                            </span>
+                          </div>
+                          <span className="col-span-4 text-right text-xs font-bold text-brand-charcoal tabular-nums sm:hidden">
+                            {formatNaira(zone.sampleFee)}
+                          </span>
+                          <span className="col-span-12 pl-5 text-[11px] leading-relaxed text-ink-secondary sm:col-span-6 sm:pl-0">
+                            {zone.areasCovered || zone.etaNote}
+                          </span>
+                          <span className="hidden text-right text-xs font-bold text-brand-charcoal tabular-nums sm:col-span-2 sm:block">
+                            {formatNaira(zone.sampleFee)}
+                          </span>
+                        </button>
                       );
                     })}
-                  </select>
-                  {selectedZone?.areasCovered && (
-                    <p className="mt-1.5 rounded-xs bg-surface-warm/80 px-3 py-2 text-[11px] leading-relaxed text-ink-secondary">
-                      <strong className="text-brand-charcoal">Areas covered:</strong>{' '}
-                      {selectedZone.areasCovered}
-                    </p>
-                  )}
+                  </div>
+
                   {storeSettings.deliveryConditionsNote && (
-                    <p className="mt-1 text-[11px] text-ink-muted">
-                      Note: {storeSettings.deliveryConditionsNote}
+                    <p className="mt-2 rounded-xs bg-surface-warm/80 px-3 py-2 text-[11px] text-ink-secondary">
+                      <strong className="text-brand-charcoal">Delivery condition:</strong>{' '}
+                      {storeSettings.deliveryConditionsNote}
                     </p>
                   )}
                 </div>
@@ -311,20 +368,28 @@ export default function CheckoutPage() {
                     type="text"
                     required={fulfillmentType === 'HOME_DELIVERY'}
                     value={street}
-                    onChange={(e) => setStreet(e.target.value)}
-                    placeholder="House number, street name, estate or landmark"
+                    onChange={(e) => {
+                      const nextStreet = e.target.value;
+                      setStreet(nextStreet);
+                      syncZoneFromAddress(nextStreet, city, stateName);
+                    }}
+                    placeholder="House number, street name, estate or area (e.g. Sangotedo, Lekki Phase 1, Epe)"
                     className="mt-1.5 h-11 w-full rounded-sm border border-border-default bg-surface-warm/50 px-3.5 text-sm focus:border-brand-terracotta focus:bg-white focus:outline-none"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3 sm:gap-4">
                   <div>
-                    <label className="block text-xs font-medium text-brand-charcoal">City *</label>
+                    <label className="block text-xs font-medium text-brand-charcoal">City / Area *</label>
                     <input
                       type="text"
                       required={fulfillmentType === 'HOME_DELIVERY'}
                       value={city}
-                      onChange={(e) => setCity(e.target.value)}
+                      onChange={(e) => {
+                        const nextCity = e.target.value;
+                        setCity(nextCity);
+                        syncZoneFromAddress(street, nextCity, stateName);
+                      }}
                       className="mt-1.5 h-11 w-full rounded-sm border border-border-default bg-surface-warm/50 px-3.5 text-sm focus:border-brand-terracotta focus:bg-white focus:outline-none"
                     />
                   </div>
@@ -334,7 +399,11 @@ export default function CheckoutPage() {
                       type="text"
                       required={fulfillmentType === 'HOME_DELIVERY'}
                       value={stateName}
-                      onChange={(e) => setStateName(e.target.value)}
+                      onChange={(e) => {
+                        const nextState = e.target.value;
+                        setStateName(nextState);
+                        syncZoneFromAddress(street, city, nextState);
+                      }}
                       className="mt-1.5 h-11 w-full rounded-sm border border-border-default bg-surface-warm/50 px-3.5 text-sm focus:border-brand-terracotta focus:bg-white focus:outline-none"
                     />
                   </div>
@@ -542,10 +611,16 @@ export default function CheckoutPage() {
               )}
               <div className="flex justify-between text-ink-secondary">
                 <span>
-                  {fulfillmentType === 'STORE_PICKUP' ? 'In-Store Pickup' : 'Delivery Fee'}
+                  {fulfillmentType === 'STORE_PICKUP'
+                    ? 'In-Store Pickup'
+                    : `Delivery (${selectedZone?.name ?? 'Zone'})`}
                 </span>
                 <span className="font-medium text-brand-charcoal tabular-nums">
-                  {shippingFee === 0 ? 'Free' : formatNaira(shippingFee)}
+                  {isFreeShipPromo
+                    ? 'Free (Promo)'
+                    : shippingFee === 0
+                    ? 'Free'
+                    : formatNaira(shippingFee)}
                 </span>
               </div>
               <div className="flex justify-between border-t border-border-subtle pt-3 text-base font-bold text-brand-charcoal">

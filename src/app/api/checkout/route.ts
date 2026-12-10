@@ -10,6 +10,7 @@ import { initializePaystackTransaction, isPaystackConfigured } from '@/lib/payst
 import {
   buildWhatsAppOrderUrl,
   calculateServerOrderTotals,
+  detectDeliveryZoneFromLocation,
   normalizePhoneDigits,
 } from '@/lib/pricing';
 import { isDatabaseConfigured, prisma } from '@/lib/prisma';
@@ -238,7 +239,11 @@ export async function POST(request: NextRequest) {
         input.fulfillmentType === 'HOME_DELIVERY'
           ? liveZones.find(
               (z) => z.slug === input.deliveryZone || z.id === input.deliveryZone
-            ) ?? liveZones[0]
+            ) ??
+            (input.shippingAddress
+              ? detectDeliveryZoneFromLocation(input.shippingAddress, liveZones)
+              : null) ??
+            liveZones[0]
           : null;
       const resolvedZoneSlug = matchedZone?.slug ?? matchedZone?.id ?? input.deliveryZone;
 

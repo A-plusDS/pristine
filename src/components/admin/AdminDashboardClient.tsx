@@ -371,27 +371,27 @@ export function AdminDashboardClient({
   const metrics = useMemo(() => {
     const paidOrders = activeOrders.filter((o) => o.paymentStatus === 'COMPLETED');
     const revenue = paidOrders.reduce((sum, o) => sum + o.totalAmount, 0);
-    const pendingWhatsApp = activeOrders.filter(
-      (o) => o.paymentMethod === 'WHATSAPP_ASSISTED' && o.paymentStatus !== 'COMPLETED'
-    ).length;
     const openOrdersCount = activeOrders.filter(
       (o) => !['DELIVERED', 'CANCELLED', 'REFUNDED'].includes(o.orderStatus)
     ).length;
     const lowStockVariants = adminProducts.flatMap((p) =>
       p.variants
         .filter((v) => v.stockQuantity <= v.lowStockThreshold)
-        .map((v) => ({ productTitle: p.title, ...v }))
+        .map((v) => ({ productId: p.id, productTitle: p.title, ...v }))
     );
     const hiddenPriceCount = adminProducts.filter((p) => !p.isPriceVisible).length;
+    const publishedCount = adminProducts.filter((p) => p.isPublished).length;
     const activePromoCount = promoCodes.filter((c) => c.isActive).length;
     return {
       revenue,
+      paidOrdersCount: paidOrders.length,
       totalOrders: activeOrders.length,
       avgOrderValue: paidOrders.length ? Math.round(revenue / paidOrders.length) : 0,
-      pendingWhatsApp,
       openOrdersCount,
       lowStockVariants,
       hiddenPriceCount,
+      publishedCount,
+      draftCount: adminProducts.length - publishedCount,
       activePromoCount,
     };
   }, [activeOrders, adminProducts, promoCodes]);
@@ -963,35 +963,99 @@ export function AdminDashboardClient({
                   {
                     label: 'Confirmed Revenue',
                     value: formatNaira(metrics.revenue),
-                    sub: `Avg Order Value: ${formatNaira(metrics.avgOrderValue)}`,
+                    sub: `${metrics.paidOrdersCount} paid · Avg ${formatNaira(metrics.avgOrderValue)}`,
+                    onClick: () => setActiveTab('orders'),
                   },
                   {
-                    label: 'Total Orders',
-                    value: String(metrics.totalOrders),
-                    sub: `${metrics.pendingWhatsApp} pending WhatsApp confirmation`,
+                    label: 'Orders to Fulfil',
+                    value: String(metrics.openOrdersCount),
+                    sub: `${metrics.totalOrders} total confirmed orders`,
+                    onClick: () => setActiveTab('orders'),
                   },
                   {
                     label: 'Catalog & Brands',
                     value: `${adminProducts.length} Products`,
-                    sub: `${brands.filter((b) => b.isActive).length} active brands · ${metrics.hiddenPriceCount} Price on Request`,
+                    sub: `${metrics.publishedCount} live${
+                      metrics.draftCount > 0 ? ` · ${metrics.draftCount} unpublished` : ''
+                    } · ${metrics.hiddenPriceCount} Price on Request`,
+                    onClick: () => setActiveTab('products'),
                   },
                   {
-                    label: 'Low-Stock Alerts (≤ 3)',
+                    label: 'Low-Stock Alerts',
                     value: `${metrics.lowStockVariants.length} Variants`,
-                    sub: 'Immediate restock attention',
+                    sub:
+                      metrics.lowStockVariants.length === 0
+                        ? 'All variants well stocked'
+                        : 'Click any item below to restock',
+                    onClick: () => setActiveTab('products'),
                   },
                 ].map((kpi) => (
-                  <div
+                  <button
                     key={kpi.label}
-                    className="rounded-md border border-border-subtle bg-white p-5 shadow-sm"
+                    type="button"
+                    onClick={kpi.onClick}
+                    className="group rounded-md border border-border-subtle bg-white p-5 text-left shadow-sm transition-all hover:border-brand-terracotta/60 hover:shadow-md"
                   >
-                    <p className="text-xs font-medium text-ink-muted">{kpi.label}</p>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-medium text-ink-muted">{kpi.label}</p>
+                      <ArrowUpRight className="h-3.5 w-3.5 text-ink-muted opacity-0 transition-opacity group-hover:opacity-100" />
+                    </div>
                     <p className="mt-2 font-display text-2xl font-bold text-brand-charcoal tabular-nums">
                       {kpi.value}
                     </p>
                     <p className="mt-1 text-xs text-ink-secondary">{kpi.sub}</p>
-                  </div>
+                  </button>
                 ))}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border-subtle bg-white px-4 py-3 shadow-sm">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
+                  Quick Store Controls
+                </span>
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingProduct(null);
+                      setEditorOpen(true);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-sm bg-brand-terracotta px-3 py-1.5 font-semibold text-white hover:bg-brand-burnt-orange"
+                  >
+                    <Plus className="h-3.5 w-3.5" /> Add Product
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('settings')}
+                    className="inline-flex items-center gap-1.5 rounded-sm border border-border-default bg-surface-warm/60 px-3 py-1.5 font-medium text-brand-charcoal hover:border-brand-terracotta hover:bg-white"
+                  >
+                    <Truck className="h-3.5 w-3.5 text-brand-terracotta" />
+                    Delivery Zones ({deliveryZones.filter((z) => z.isActive !== false).length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('categories')}
+                    className="inline-flex items-center gap-1.5 rounded-sm border border-border-default bg-surface-warm/60 px-3 py-1.5 font-medium text-brand-charcoal hover:border-brand-terracotta hover:bg-white"
+                  >
+                    <FolderTree className="h-3.5 w-3.5 text-brand-terracotta" />
+                    Categories ({categories.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('brands')}
+                    className="inline-flex items-center gap-1.5 rounded-sm border border-border-default bg-surface-warm/60 px-3 py-1.5 font-medium text-brand-charcoal hover:border-brand-terracotta hover:bg-white"
+                  >
+                    <Award className="h-3.5 w-3.5 text-brand-terracotta" />
+                    Brands ({brands.filter((b) => b.isActive).length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('promotions')}
+                    className="inline-flex items-center gap-1.5 rounded-sm border border-border-default bg-surface-warm/60 px-3 py-1.5 font-medium text-brand-charcoal hover:border-brand-terracotta hover:bg-white"
+                  >
+                    <Megaphone className="h-3.5 w-3.5 text-brand-terracotta" />
+                    Active Promos ({metrics.activePromoCount})
+                  </button>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -1009,22 +1073,33 @@ export function AdminDashboardClient({
                   <div className="mt-4 divide-y divide-border-subtle">
                     {activeOrders.length === 0 ? (
                       <p className="py-6 text-center text-xs text-ink-muted">
-                        No completed orders yet. Completed Paystack checkouts appear here automatically.
+                        No completed orders yet. Paid Paystack checkouts appear here automatically.
                       </p>
                     ) : (
                       activeOrders.slice(0, 5).map((o) => (
-                        <div
+                        <button
                           key={o.id}
-                          className="flex items-center justify-between gap-3 py-3 text-xs"
+                          type="button"
+                          onClick={() => {
+                            setSelectedOrder(o);
+                            setNewOrderIds((prev) => prev.filter((id) => id !== o.id));
+                            setActiveTab('orders');
+                          }}
+                          className="flex w-full items-center justify-between gap-3 rounded-sm px-2 py-3 text-left text-xs transition-colors hover:bg-surface-warm/70"
                         >
-                          <div>
-                            <p className="font-mono font-bold text-brand-charcoal">#{o.orderNumber}</p>
-                            <p className="text-ink-secondary">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <p className="font-mono font-bold text-brand-charcoal">#{o.orderNumber}</p>
+                              <span className="text-[10px] text-ink-muted">
+                                · {o.fulfillmentType === 'STORE_PICKUP' ? 'Pickup' : 'Delivery'}
+                              </span>
+                            </div>
+                            <p className="truncate text-ink-secondary">
                               {o.customerName} ({o.customerPhone}) ·{' '}
                               {o.paymentMethod.replaceAll('_', ' ')}
                             </p>
                           </div>
-                          <div className="flex items-center gap-3">
+                          <div className="flex shrink-0 items-center gap-3">
                             <span
                               className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase ${statusPillClass(
                                 o.orderStatus
@@ -1036,68 +1111,113 @@ export function AdminDashboardClient({
                               {formatNaira(o.totalAmount)}
                             </span>
                           </div>
-                        </div>
+                        </button>
                       ))
                     )}
                   </div>
                 </div>
 
                 <div className="rounded-md border border-border-subtle bg-white p-5 lg:col-span-5">
-                  <div className="flex items-center gap-2">
-                    <AlertTriangle className="h-4 w-4 text-status-warning" />
-                    <h2 className="font-display text-base font-semibold">
-                      Low Stock Variants (≤ 3)
-                    </h2>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <AlertTriangle
+                        className={`h-4 w-4 ${
+                          metrics.lowStockVariants.length > 0
+                            ? 'text-status-warning'
+                            : 'text-status-success'
+                        }`}
+                      />
+                      <h2 className="font-display text-base font-semibold">Low Stock Variants</h2>
+                    </div>
+                    <span className="text-[11px] text-ink-muted">Click to restock</span>
                   </div>
                   <div className="mt-4 max-h-72 space-y-2 overflow-y-auto pr-1">
-                    {metrics.lowStockVariants.map((v) => (
-                      <div
-                        key={v.id}
-                        className="flex items-center justify-between gap-3 rounded-sm bg-surface-warm px-3 py-2 text-xs"
-                      >
-                        <div className="min-w-0">
-                          <p className="truncate font-medium text-brand-charcoal">
-                            {v.productTitle}
-                          </p>
-                          <p className="text-[11px] text-ink-muted">
-                            {v.colorName} · Size {v.size} · {v.sku}
-                          </p>
-                        </div>
-                        <span
-                          className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-bold tabular-nums ${
-                            v.stockQuantity === 0
-                              ? 'bg-status-error-bg text-status-error'
-                              : 'bg-status-warning-bg text-status-warning'
-                          }`}
-                        >
-                          {v.stockQuantity === 0 ? 'Out' : `${v.stockQuantity} left`}
-                        </span>
+                    {metrics.lowStockVariants.length === 0 ? (
+                      <div className="flex items-center gap-2.5 rounded-sm bg-status-success-bg px-3.5 py-4 text-xs font-medium text-status-success">
+                        <CheckCircle2 className="h-4 w-4 shrink-0" />
+                        <span>All variants are stocked above their alert thresholds.</span>
                       </div>
-                    ))}
+                    ) : (
+                      metrics.lowStockVariants.map((v) => (
+                        <button
+                          key={v.id}
+                          type="button"
+                          onClick={() => {
+                            const target = adminProducts.find((p) => p.id === v.productId);
+                            if (target) {
+                              setEditingProduct(target);
+                              setEditorOpen(true);
+                            }
+                          }}
+                          className="flex w-full items-center justify-between gap-3 rounded-sm bg-surface-warm px-3 py-2 text-left text-xs transition-colors hover:bg-surface-accent-subtle"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate font-medium text-brand-charcoal">
+                              {v.productTitle}
+                            </p>
+                            <p className="text-[11px] text-ink-muted">
+                              {v.colorName} · Size {v.size} · {v.sku}
+                            </p>
+                          </div>
+                          <span
+                            className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-bold tabular-nums ${
+                              v.stockQuantity === 0
+                                ? 'bg-status-error-bg text-status-error'
+                                : 'bg-status-warning-bg text-status-warning'
+                            }`}
+                          >
+                            {v.stockQuantity === 0 ? 'Out' : `${v.stockQuantity} left`}
+                          </span>
+                        </button>
+                      ))
+                    )}
                   </div>
                 </div>
               </div>
 
               <div className="rounded-md border border-border-subtle bg-white p-5">
-                <div className="flex items-center gap-2">
-                  <BarChart3 className="h-4 w-4 text-brand-terracotta" />
-                  <h2 className="font-display text-base font-semibold">
-                    Catalog Distribution Across Official Categories
-                  </h2>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <BarChart3 className="h-4 w-4 text-brand-terracotta" />
+                    <h2 className="font-display text-base font-semibold">
+                      Catalog by Category ({categories.length})
+                    </h2>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('categories')}
+                    className="text-xs font-semibold text-brand-burnt-orange hover:underline"
+                  >
+                    Manage categories →
+                  </button>
                 </div>
                 <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
                   {categories.map((cat) => {
                     const count = adminProducts.filter((p) => p.categorySlug === cat.slug).length;
                     return (
-                      <div
+                      <button
                         key={cat.slug}
-                        className="rounded-sm border border-border-subtle bg-surface-warm/60 p-3"
+                        type="button"
+                        onClick={() => {
+                          setProductSearch(cat.slug);
+                          setActiveTab('products');
+                        }}
+                        className="rounded-sm border border-border-subtle bg-surface-warm/60 p-3 text-left transition-colors hover:border-brand-terracotta hover:bg-white"
                       >
-                        <p className="text-xs font-semibold text-brand-charcoal">{cat.name}</p>
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="truncate text-xs font-semibold text-brand-charcoal">
+                            {cat.name}
+                          </p>
+                          {cat.isActive === false && (
+                            <span className="rounded-xs bg-surface-warm px-1.5 py-0.5 text-[9px] font-semibold text-ink-muted">
+                              Hidden
+                            </span>
+                          )}
+                        </div>
                         <p className="mt-1 font-display text-xl font-bold text-brand-terracotta tabular-nums">
                           {count}
                         </p>
-                      </div>
+                      </button>
                     );
                   })}
                 </div>

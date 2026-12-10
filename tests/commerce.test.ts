@@ -17,6 +17,7 @@ import {
   buildWhatsAppOrderMessage,
   calculatePromoDiscount,
   calculateServerOrderTotals,
+  detectDeliveryZoneFromLocation,
   formatWhatsAppPhoneDigits,
 } from '@/lib/pricing';
 import {
@@ -96,6 +97,66 @@ describe('Server-side promo and order total calculations', () => {
     });
     expect(outskirtsTotals.shippingFee).toBe(8000);
     expect(outskirtsTotals.totalAmount).toBe(28000);
+  });
+
+  it('detects Sangotedo & Epe at ₦8,000, Ajah at ₦4,500, and respects admin-edited areas', () => {
+    const sangotedo = detectDeliveryZoneFromLocation({
+      street: '14 Monastery Road, Sangotedo, Lekki',
+      city: 'Lagos',
+      state: 'Lagos',
+    });
+    expect(sangotedo?.slug).toBe('sangotedo-epe');
+    expect(sangotedo?.sampleFee).toBe(8000);
+
+    const epe = detectDeliveryZoneFromLocation({
+      street: 'Epe Town',
+      city: 'Epe',
+      state: 'Lagos',
+    });
+    expect(epe?.slug).toBe('sangotedo-epe');
+    expect(epe?.sampleFee).toBe(8000);
+
+    const ajah = detectDeliveryZoneFromLocation({
+      street: 'Addo Road, Ajah',
+      city: 'Lagos',
+      state: 'Lagos',
+    });
+    expect(ajah?.slug).toBe('outskirts-of-lekki');
+    expect(ajah?.sampleFee).toBe(4500);
+
+    const lekkiPhase1 = detectDeliveryZoneFromLocation({
+      street: 'Admiralty Way, Lekki Phase 1',
+      city: 'Lagos',
+      state: 'Lagos',
+    });
+    expect(lekkiPhase1?.slug).toBe('within-lekki');
+    expect(lekkiPhase1?.sampleFee).toBe(3500);
+
+    const customZones = [
+      {
+        id: 'custom-1',
+        slug: 'custom-vip',
+        name: 'Banana Express',
+        areasCovered: 'Banana Island',
+        label: 'Banana Express',
+        etaNote: 'Same day',
+        sampleFee: 9500,
+        isActive: true,
+      },
+    ];
+    const custom = detectDeliveryZoneFromLocation(
+      { street: 'Banana Island Estate', city: 'Lagos', state: 'Lagos' },
+      customZones
+    );
+    expect(custom?.sampleFee).toBe(9500);
+
+    const abuja = detectDeliveryZoneFromLocation({
+      street: 'Wuse 2',
+      city: 'Abuja',
+      state: 'FCT',
+    });
+    expect(abuja?.slug).toBe('other-states');
+    expect(abuja?.sampleFee).toBe(6000);
   });
 
   it('applies free shipping promo and store pickup zero fee', () => {

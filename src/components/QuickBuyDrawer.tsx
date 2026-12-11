@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, Check, ShoppingBag, X } from 'lucide-react';
+import { StoreImage } from '@/components/StoreImage';
 import { formatNaira, useStore } from '@/store/useStore';
 
 export function QuickBuyDrawer() {
@@ -140,11 +141,16 @@ export function QuickBuyDrawer() {
 
         <div className="flex-1 overflow-x-hidden overflow-y-auto px-6 py-5">
           <div className="flex items-start gap-4">
-            <img
-              src={product.images[0]?.url}
-              alt={product.title}
-              className="h-28 w-24 shrink-0 rounded-sm border border-border-subtle bg-surface-warm object-cover object-top"
-            />
+            <div className="relative h-28 w-24 shrink-0 overflow-hidden rounded-sm border border-border-subtle bg-surface-warm">
+              {product.images[0]?.url && (
+                <StoreImage
+                  src={product.images[0].url}
+                  alt={product.title}
+                  sizes="96px"
+                  className="object-cover object-top"
+                />
+              )}
+            </div>
             <div className="min-w-0 flex-1">
               <p className="break-words text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-terracotta">
                 {product.brandName}{' '}

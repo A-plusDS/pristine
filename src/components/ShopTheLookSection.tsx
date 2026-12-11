@@ -232,13 +232,16 @@ export function ShopTheLookSection() {
             <div className="mt-4 flex gap-4">
               <Link
                 href={`/product/${activeProduct.slug}`}
-                className="h-28 w-[88px] shrink-0 overflow-hidden rounded-xs border border-border-subtle bg-[#F2EDE6]"
+                className="relative h-28 w-[88px] shrink-0 overflow-hidden rounded-xs border border-border-subtle bg-[#F2EDE6]"
               >
-                <img
-                  src={activeProduct.images[0]?.url}
-                  alt={activeProduct.title}
-                  className="h-full w-full object-cover object-top transition-transform duration-500 hover:scale-105"
-                />
+                {activeProduct.images[0]?.url && (
+                  <StoreImage
+                    src={activeProduct.images[0].url}
+                    alt={activeProduct.title}
+                    sizes="88px"
+                    className="object-cover object-top transition-transform duration-500 hover:scale-105"
+                  />
+                )}
               </Link>
               <div className="min-w-0 flex-1">
                 <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-ink-muted">
@@ -341,11 +344,16 @@ export function ShopTheLookSection() {
                       >
                         {hs.number}
                       </span>
-                      <img
-                        src={prod.images[0]?.url}
-                        alt={prod.title}
-                        className="h-9 w-8 shrink-0 rounded-xs border border-border-subtle bg-[#F2EDE6] object-cover object-top"
-                      />
+                      <div className="relative h-9 w-8 shrink-0 overflow-hidden rounded-xs border border-border-subtle bg-[#F2EDE6]">
+                        {prod.images[0]?.url && (
+                          <StoreImage
+                            src={prod.images[0].url}
+                            alt={prod.title}
+                            sizes="32px"
+                            className="object-cover object-top"
+                          />
+                        )}
+                      </div>
                       <div className="min-w-0">
                         <p
                           className={`truncate text-xs font-semibold ${
@@ -411,11 +419,14 @@ export function ShopTheLookSection() {
                     href={`/product/${prod.slug}`}
                     className="relative h-16 w-14 shrink-0 overflow-hidden bg-[#F2EDE6]"
                   >
-                    <img
-                      src={prod.images[0]?.url}
-                      alt={prod.title}
-                      className="h-full w-full object-cover object-top"
-                    />
+                    {prod.images[0]?.url && (
+                      <StoreImage
+                        src={prod.images[0].url}
+                        alt={prod.title}
+                        sizes="56px"
+                        className="object-cover object-top"
+                      />
+                    )}
                     <span className="absolute top-1 left-1 flex h-4 w-4 items-center justify-center rounded-full bg-brand-charcoal/85 text-[9px] font-semibold text-white tabular-nums">
                       {hs.number}
                     </span>

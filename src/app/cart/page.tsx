@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Minus, Plus, ShoppingBag, Tag, Trash2, X } from 'lucide-react';
 import { PristineInlineLoader } from '@/components/PristineLoader';
+import { StoreImage } from '@/components/StoreImage';
 import { formatNaira, useStore } from '@/store/useStore';
 
 export default function CartPage() {
@@ -86,12 +87,13 @@ export default function CartPage() {
               >
                 <Link
                   href={`/product/${item.productSlug}`}
-                  className="h-28 w-24 shrink-0 overflow-hidden rounded-sm border border-border-subtle bg-surface-warm"
+                  className="relative h-28 w-24 shrink-0 overflow-hidden rounded-sm border border-border-subtle bg-surface-warm"
                 >
-                  <img
+                  <StoreImage
                     src={item.imageUrl}
                     alt={item.productTitle}
-                    className="h-full w-full object-cover object-top"
+                    sizes="96px"
+                    className="object-cover object-top"
                   />
                 </Link>
                 <div className="flex flex-1 flex-col gap-1">

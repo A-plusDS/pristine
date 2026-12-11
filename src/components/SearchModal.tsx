@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { MessageCircle, Search, X } from 'lucide-react';
+import { StoreImage } from '@/components/StoreImage';
 import { formatNaira, useStore } from '@/store/useStore';
 
 export function SearchModal() {
@@ -118,11 +119,16 @@ export function SearchModal() {
                     onClick={() => setSearchOpen(false)}
                     className="flex items-center gap-3 rounded-md border border-border-subtle bg-white p-2.5 transition-colors hover:border-brand-terracotta"
                   >
-                    <img
-                      src={img}
-                      alt={product.title}
-                      className="h-16 w-14 shrink-0 rounded-xs bg-surface-warm object-cover object-top"
-                    />
+                    <div className="relative h-16 w-14 shrink-0 overflow-hidden rounded-xs bg-surface-warm">
+                      {img && (
+                        <StoreImage
+                          src={img}
+                          alt={product.title}
+                          sizes="56px"
+                          className="object-cover object-top"
+                        />
+                      )}
+                    </div>
                     <div className="min-w-0 flex-1">
                       <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-brand-terracotta">
                         {product.brandName}

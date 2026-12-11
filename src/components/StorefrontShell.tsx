@@ -1,20 +1,33 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import { AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
 import { PROTOTYPE_CONFIG } from '@/data/catalog';
 import { useStore } from '@/store/useStore';
-import { CartDrawer } from './CartDrawer';
 import { Footer } from './Footer';
 import { Header } from './Header';
-import { QuickBuyDrawer } from './QuickBuyDrawer';
-import { SearchModal } from './SearchModal';
 import { WhatsAppIcon } from './WhatsAppIcon';
+
+const CartDrawer = dynamic(() => import('./CartDrawer').then((m) => m.CartDrawer), { ssr: false });
+const QuickBuyDrawer = dynamic(() => import('./QuickBuyDrawer').then((m) => m.QuickBuyDrawer), {
+  ssr: false,
+});
+const SearchModal = dynamic(() => import('./SearchModal').then((m) => m.SearchModal), {
+  ssr: false,
+});
 
 export function StorefrontShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { toasts, dismissToast, storeSettings } = useStore();
+  const { toasts, dismissToast, storeSettings, isCartOpen, isSearchOpen, quickBuyProductId } =
+    useStore();
+  const [quickBuyMounted, setQuickBuyMounted] = useState(false);
+
+  useEffect(() => {
+    if (quickBuyProductId) setQuickBuyMounted(true);
+  }, [quickBuyProductId]);
+
   const isAdmin = pathname.startsWith('/admin');
   const isCheckout = pathname.startsWith('/checkout');
 
@@ -31,9 +44,9 @@ export function StorefrontShell({ children }: { children: React.ReactNode }) {
 
       {!isAdmin && (
         <>
-          <CartDrawer />
-          <QuickBuyDrawer />
-          <SearchModal />
+          {isCartOpen && <CartDrawer />}
+          {quickBuyMounted && <QuickBuyDrawer />}
+          {isSearchOpen && <SearchModal />}
           {!isCheckout && (
             <a
               href={whatsappUrl}

@@ -40,7 +40,7 @@ export function HeroSlider() {
         <div className="animate-hero-pan h-full">
           {[0, 1].map((dupIdx) => (
             <div key={dupIdx} className="flex h-full shrink-0">
-              {HERO_CAMPAIGN_PANELS.map((panel) => (
+              {HERO_CAMPAIGN_PANELS.map((panel, idx) => (
                 <div
                   key={`${dupIdx}-${panel.id}`}
                   className="relative h-full w-[145vw] shrink-0 overflow-hidden sm:w-[115vw] md:w-[88vw] lg:w-[76vw]"
@@ -48,7 +48,8 @@ export function HeroSlider() {
                   <StoreImage
                     src={panel.src}
                     alt={panel.alt}
-                    priority={dupIdx === 0}
+                    priority={dupIdx === 0 && idx === 0}
+                    loading={dupIdx === 0 ? 'eager' : 'lazy'}
                     sizes="(max-width: 640px) 145vw, (max-width: 768px) 115vw, 76vw"
                     className="object-cover object-center"
                   />

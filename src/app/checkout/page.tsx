@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { STORE_PICKUP_LOCATIONS } from '@/data/catalog';
 import { PristineInlineLoader, PristineLoader } from '@/components/PristineLoader';
+import { StoreImage } from '@/components/StoreImage';
 import { detectDeliveryZoneFromLocation } from '@/lib/pricing';
 import { formatNaira, useStore } from '@/store/useStore';
 import { DeliveryZoneId, FulfillmentType, PaymentMethod } from '@/types/commerce';
@@ -509,11 +510,14 @@ export default function CheckoutPage() {
             <ul className="mt-4 max-h-72 divide-y divide-border-subtle overflow-y-auto pr-1">
               {cart.map((item) => (
                 <li key={item.variantId} className="flex items-start gap-3 py-3">
-                  <img
-                    src={item.imageUrl}
-                    alt={item.productTitle}
-                    className="h-16 w-14 shrink-0 rounded-xs border border-border-subtle bg-surface-warm object-cover object-top"
-                  />
+                  <div className="relative h-16 w-14 shrink-0 overflow-hidden rounded-xs border border-border-subtle bg-surface-warm">
+                    <StoreImage
+                      src={item.imageUrl}
+                      alt={item.productTitle}
+                      sizes="56px"
+                      className="object-cover object-top"
+                    />
+                  </div>
                   <div className="min-w-0 flex-1">
                     {item.brandName && (
                       <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-muted">

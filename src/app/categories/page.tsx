@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import { ScrollReveal } from '@/components/ScrollReveal';
+import { StoreImage } from '@/components/StoreImage';
 import { useStore } from '@/store/useStore';
 
 export default function CategoriesIndexPage() {
@@ -29,11 +30,11 @@ export default function CategoriesIndexPage() {
                 className="group flex flex-col focus:outline-none"
               >
                 <div className="relative aspect-[4/5] w-full overflow-hidden rounded-sm bg-[#F6F6F6]">
-                  <img
+                  <StoreImage
                     src={cat.imageUrl}
                     alt={cat.name}
-                    loading="lazy"
-                    className="h-full w-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                    sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                    className="object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.04]"
                   />
                 </div>
                 <div className="mt-2.5 flex items-center justify-between gap-2 border-b border-border-subtle/70 pb-2 transition-colors duration-200 group-hover:border-brand-terracotta sm:mt-3">

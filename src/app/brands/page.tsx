@@ -4,6 +4,7 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ArrowUpRight, Search, X } from 'lucide-react';
 import { ScrollReveal } from '@/components/ScrollReveal';
+import { StoreImage } from '@/components/StoreImage';
 import { useStore } from '@/store/useStore';
 import { PublicProduct } from '@/types/commerce';
 
@@ -121,18 +122,20 @@ export default function BrandsPage() {
                   >
                   <div className="relative aspect-[4/5] w-full overflow-hidden rounded-sm border border-border-subtle/70 bg-[#FDFBF7]">
                     {image ? (
-                      <img
+                      <StoreImage
                         src={image.url}
                         alt={`${brand.name} at Pristine Fashion Closet — ${image.alt}`}
-                        loading="lazy"
-                        className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                        sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
+                        className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.04]"
                       />
                     ) : brand.logoUrl ? (
-                      <div className="flex h-full w-full items-center justify-center bg-[#FDFBF7] p-8">
-                        <img
+                      <div className="relative flex h-full w-full items-center justify-center bg-[#FDFBF7] p-8">
+                        <StoreImage
                           src={brand.logoUrl}
                           alt={`${brand.name} logo`}
-                          loading="lazy"
+                          fill={false}
+                          width={160}
+                          height={96}
                           className="max-h-24 max-w-full object-contain"
                         />
                       </div>
@@ -148,9 +151,12 @@ export default function BrandsPage() {
                     )}
                     {brand.logoUrl && image && (
                       <div className="absolute top-2 left-2 flex h-7 w-7 items-center justify-center overflow-hidden rounded-sm border border-border-subtle bg-white/95 p-1 shadow-xs">
-                        <img
+                        <StoreImage
                           src={brand.logoUrl}
                           alt=""
+                          fill={false}
+                          width={24}
+                          height={24}
                           className="max-h-full max-w-full object-contain"
                         />
                       </div>

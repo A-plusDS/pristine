@@ -143,11 +143,15 @@ const SEED_BRAND_NAMES = [
   'Urban Polo',
 ];
 
+export const PLACEHOLDER_CATALOG_IMAGE =
+  'https://res.cloudinary.com/opfm2nfl/image/upload/v1797244899/pristine/catalog/qycpp14xzl1dapkxwv07.avif';
+
 export const INITIAL_BRANDS: Brand[] = SEED_BRAND_NAMES.map((name, idx) => ({
   id: `brand-${slugifyBrandName(name)}`,
   name,
   normalizedName: normalizeBrandName(name),
   slug: slugifyBrandName(name),
+  logoUrl: PLACEHOLDER_CATALOG_IMAGE,
   isActive: true,
   createdAt: `2026-11-${String(10 + idx).padStart(2, '0')}T09:00:00Z`,
 }));
@@ -159,7 +163,7 @@ export const CATEGORIES: Category[] = [
     slug: 'sets-coords',
     description: 'Tailored matching sets and coordinated outfits built for effortless presence.',
     subCategories: ['Matching Sets', 'Linen Co-ords', 'Tailored Two-Pieces'],
-    imageUrl: '/images/prod-set-terracotta.jpg',
+    imageUrl: PLACEHOLDER_CATALOG_IMAGE,
     sizeScale: ['S', 'M', 'L', 'XL', 'XXL'],
     displayOrder: 1,
     isActive: true,
@@ -170,7 +174,7 @@ export const CATEGORIES: Category[] = [
     slug: 'shirts-tops',
     description: 'Crisp Cuban shirts, relaxed tees, knit polos, tank tops, and everyday singlets.',
     subCategories: ['Shirts & T-shirts', 'Polos & Singlets'],
-    imageUrl: '/images/prod-shirt-cuban.jpg',
+    imageUrl: PLACEHOLDER_CATALOG_IMAGE,
     sizeScale: ['S', 'M', 'L', 'XL', 'XXL'],
     displayOrder: 2,
     isActive: true,
@@ -181,7 +185,7 @@ export const CATEGORIES: Category[] = [
     slug: 'bottoms',
     description: 'Relaxed pleated trousers, structured joggers, and warm-weather tailored shorts.',
     subCategories: ['Trousers & Joggers', 'Shorts'],
-    imageUrl: '/images/prod-trousers-charcoal.jpg',
+    imageUrl: PLACEHOLDER_CATALOG_IMAGE,
     sizeScale: ['30', '32', '34', '36', '38'],
     displayOrder: 3,
     isActive: true,
@@ -192,7 +196,7 @@ export const CATEGORIES: Category[] = [
     slug: 'outerwear',
     description: 'Structured overshirts, contemporary jackets, heavyweight hoodies, and sweatshirts.',
     subCategories: ['Jackets', 'Hoodies & Sweatshirts'],
-    imageUrl: '/images/prod-outerwear-jacket.jpg',
+    imageUrl: PLACEHOLDER_CATALOG_IMAGE,
     sizeScale: ['S', 'M', 'L', 'XL', 'XXL'],
     displayOrder: 4,
     isActive: true,
@@ -203,7 +207,7 @@ export const CATEGORIES: Category[] = [
     slug: 'tracksuits',
     description: 'Refined heavyweight lounge and travel tracksuits with clean athletic tailoring.',
     subCategories: ['Tracksuits & Tracks'],
-    imageUrl: '/images/prod-tracksuit-stone.jpg',
+    imageUrl: PLACEHOLDER_CATALOG_IMAGE,
     sizeScale: ['S', 'M', 'L', 'XL', 'XXL'],
     displayOrder: 5,
     isActive: true,
@@ -214,7 +218,7 @@ export const CATEGORIES: Category[] = [
     slug: 'footwear',
     description: 'Minimalist leather sneakers and clean sculptural slides for daily wear.',
     subCategories: ['Sneakers', 'Slides'],
-    imageUrl: '/images/prod-footwear-sneakers.jpg',
+    imageUrl: PLACEHOLDER_CATALOG_IMAGE,
     sizeScale: ['40', '41', '42', '43', '44', '45'],
     displayOrder: 6,
     isActive: true,
@@ -225,7 +229,7 @@ export const CATEGORIES: Category[] = [
     slug: 'accessories',
     description: 'Pebbled leather crossbody bags, structured caps, and minimal leather belts.',
     subCategories: ['Bags', 'Caps', 'Belts'],
-    imageUrl: '/images/prod-accessories-flatlay.jpg',
+    imageUrl: PLACEHOLDER_CATALOG_IMAGE,
     sizeScale: ['One Size'],
     displayOrder: 7,
     isActive: true,
@@ -236,7 +240,7 @@ export const CATEGORIES: Category[] = [
     slug: 'underwear',
     description: 'Breathable heavyweight cotton boxer briefs and ribbed everyday singlets.',
     subCategories: ['Boxers', 'Singlets'],
-    imageUrl: '/images/prod-underwear-pack.jpg',
+    imageUrl: PLACEHOLDER_CATALOG_IMAGE,
     sizeScale: ['S', 'M', 'L', 'XL', 'XXL'],
     displayOrder: 8,
     isActive: true,
@@ -249,6 +253,7 @@ export const COLLECTIONS: Collection[] = [
     name: 'New Arrivals',
     slug: 'new-arrivals',
     description: 'Latest seasonal releases curated for clean daily dressing.',
+    bannerUrl: PLACEHOLDER_CATALOG_IMAGE,
     isFeatured: true,
   },
   {
@@ -256,6 +261,7 @@ export const COLLECTIONS: Collection[] = [
     name: 'Best Sellers',
     slug: 'best-sellers',
     description: 'Most-requested Pristine staples worn on repeat.',
+    bannerUrl: PLACEHOLDER_CATALOG_IMAGE,
     isFeatured: true,
   },
   {
@@ -263,6 +269,7 @@ export const COLLECTIONS: Collection[] = [
     name: 'Featured Collections',
     slug: 'featured',
     description: 'Curated signature pieces selected by the Pristine styling desk.',
+    bannerUrl: PLACEHOLDER_CATALOG_IMAGE,
     isFeatured: true,
   },
   {
@@ -270,6 +277,7 @@ export const COLLECTIONS: Collection[] = [
     name: 'Sale',
     slug: 'sale',
     description: 'Limited-time savings on selected contemporary essentials.',
+    bannerUrl: PLACEHOLDER_CATALOG_IMAGE,
     isFeatured: false,
   },
 ];
@@ -343,8 +351,8 @@ export const INITIAL_PRODUCTS: AdminProduct[] = [
     hasDemoVideo: true,
     videoCaption: 'Fabric movement & fit demonstration clip',
     images: [
-      { id: 'img-01a', url: '/images/prod-set-terracotta.jpg', alt: 'Terracotta Linen Matching Set', colorName: 'Terracotta', isPrimary: true },
-      { id: 'img-01b', url: '/images/prod-shirt-cuban.jpg', alt: 'Fabric and collar detail', colorName: 'Porcelain' },
+      { id: 'img-01a', url: PLACEHOLDER_CATALOG_IMAGE, alt: 'Terracotta Linen Matching Set', colorName: 'Terracotta', isPrimary: true },
+      { id: 'img-01b', url: PLACEHOLDER_CATALOG_IMAGE, alt: 'Fabric and collar detail', colorName: 'Porcelain' },
     ],
     variants: [
       { id: 'v-01-s-t', sku: 'PRF-SET-TER-S', size: 'S', colorName: 'Terracotta', colorHex: '#C05621', stockQuantity: 5, lowStockThreshold: 3, isActive: true },
@@ -378,8 +386,8 @@ export const INITIAL_PRODUCTS: AdminProduct[] = [
     hasDemoVideo: true,
     videoCaption: 'Close-up tailoring & lapel finish clip',
     images: [
-      { id: 'img-02a', url: '/images/prod-set-charcoal.jpg', alt: 'Atelier Charcoal Structured Two-Piece', colorName: 'Charcoal', isPrimary: true },
-      { id: 'img-02b', url: '/images/prod-trousers-charcoal.jpg', alt: 'Trouser drape detail', colorName: 'Charcoal' },
+      { id: 'img-02a', url: PLACEHOLDER_CATALOG_IMAGE, alt: 'Atelier Charcoal Structured Two-Piece', colorName: 'Charcoal', isPrimary: true },
+      { id: 'img-02b', url: PLACEHOLDER_CATALOG_IMAGE, alt: 'Trouser drape detail', colorName: 'Charcoal' },
     ],
     variants: [
       { id: 'v-02-m', sku: 'PRF-ATE-CHR-M', size: 'M', colorName: 'Charcoal', colorHex: '#1E1E1E', stockQuantity: 2, lowStockThreshold: 3, isActive: true },
@@ -407,8 +415,8 @@ export const INITIAL_PRODUCTS: AdminProduct[] = [
     isFeatured: true,
     badge: 'New Arrival',
     images: [
-      { id: 'img-03a', url: '/images/prod-shirt-cuban.jpg', alt: 'Porcelain Cuban Collar Linen Shirt on wooden hanger', colorName: 'Porcelain', isPrimary: true },
-      { id: 'img-03b', url: '/images/prod-polo-stack.jpg', alt: 'Folded textile comparison', colorName: 'Porcelain' },
+      { id: 'img-03a', url: PLACEHOLDER_CATALOG_IMAGE, alt: 'Porcelain Cuban Collar Linen Shirt on wooden hanger', colorName: 'Porcelain', isPrimary: true },
+      { id: 'img-03b', url: PLACEHOLDER_CATALOG_IMAGE, alt: 'Folded textile comparison', colorName: 'Porcelain' },
     ],
     variants: [
       { id: 'v-03-s', sku: 'PRF-SHRT-POR-S', size: 'S', colorName: 'Porcelain', colorHex: '#F3EFE8', stockQuantity: 8, lowStockThreshold: 3, isActive: true },
@@ -439,7 +447,7 @@ export const INITIAL_PRODUCTS: AdminProduct[] = [
     isFeatured: false,
     badge: 'Sale',
     images: [
-      { id: 'img-04a', url: '/images/prod-polo-stack.jpg', alt: 'Essential Heavyweight Knit Polo folded in terracotta, sand, and charcoal', colorName: 'Warm Sand', isPrimary: true },
+      { id: 'img-04a', url: PLACEHOLDER_CATALOG_IMAGE, alt: 'Essential Heavyweight Knit Polo folded in terracotta, sand, and charcoal', colorName: 'Warm Sand', isPrimary: true },
     ],
     variants: [
       { id: 'v-04-m-s', sku: 'PRF-POLO-SND-M', size: 'M', colorName: 'Warm Sand', colorHex: '#D8C7B2', stockQuantity: 9, lowStockThreshold: 3, isActive: true },
@@ -470,8 +478,8 @@ export const INITIAL_PRODUCTS: AdminProduct[] = [
     hasDemoVideo: true,
     videoCaption: 'Overshirt layering & structure demonstration',
     images: [
-      { id: 'img-05a', url: '/images/prod-outerwear-jacket.jpg', alt: 'Burnt Terracotta Twill Overshirt Jacket', colorName: 'Burnt Terracotta', isPrimary: true },
-      { id: 'img-05b', url: '/images/promo-wardrobe-banner.jpg', alt: 'Outerwear fabric detail', colorName: 'Burnt Terracotta' },
+      { id: 'img-05a', url: PLACEHOLDER_CATALOG_IMAGE, alt: 'Burnt Terracotta Twill Overshirt Jacket', colorName: 'Burnt Terracotta', isPrimary: true },
+      { id: 'img-05b', url: PLACEHOLDER_CATALOG_IMAGE, alt: 'Outerwear fabric detail', colorName: 'Burnt Terracotta' },
     ],
     variants: [
       { id: 'v-05-s', sku: 'PRF-JKT-TER-S', size: 'S', colorName: 'Burnt Terracotta', colorHex: '#B7410E', stockQuantity: 3, lowStockThreshold: 3, isActive: true },
@@ -500,7 +508,7 @@ export const INITIAL_PRODUCTS: AdminProduct[] = [
     isFeatured: true,
     badge: 'Best Seller',
     images: [
-      { id: 'img-06a', url: '/images/prod-trousers-charcoal.jpg', alt: 'Tailored Charcoal Pleated Trousers', colorName: 'Charcoal', isPrimary: true },
+      { id: 'img-06a', url: PLACEHOLDER_CATALOG_IMAGE, alt: 'Tailored Charcoal Pleated Trousers', colorName: 'Charcoal', isPrimary: true },
     ],
     variants: [
       { id: 'v-06-30', sku: 'PRF-TRS-CHR-30', size: '30', colorName: 'Charcoal', colorHex: '#1E1E1E', stockQuantity: 4, lowStockThreshold: 3, isActive: true },
@@ -530,7 +538,7 @@ export const INITIAL_PRODUCTS: AdminProduct[] = [
     isFeatured: true,
     badge: 'New Arrival',
     images: [
-      { id: 'img-07a', url: '/images/prod-tracksuit-stone.jpg', alt: 'Stone Heavyweight Studio Tracksuit', colorName: 'Warm Stone', isPrimary: true },
+      { id: 'img-07a', url: PLACEHOLDER_CATALOG_IMAGE, alt: 'Stone Heavyweight Studio Tracksuit', colorName: 'Warm Stone', isPrimary: true },
     ],
     variants: [
       { id: 'v-07-s', sku: 'PRF-TRK-STN-S', size: 'S', colorName: 'Warm Stone', colorHex: '#C8BFAF', stockQuantity: 4, lowStockThreshold: 3, isActive: true },
@@ -559,7 +567,7 @@ export const INITIAL_PRODUCTS: AdminProduct[] = [
     isFeatured: true,
     badge: 'Exclusive',
     images: [
-      { id: 'img-08a', url: '/images/prod-footwear-sneakers.jpg', alt: 'Porcelain Low-Top Leather Sneakers on sandstone block', colorName: 'Porcelain White', isPrimary: true },
+      { id: 'img-08a', url: PLACEHOLDER_CATALOG_IMAGE, alt: 'Porcelain Low-Top Leather Sneakers on sandstone block', colorName: 'Porcelain White', isPrimary: true },
     ],
     variants: [
       { id: 'v-08-41', sku: 'PRF-SNK-POR-41', size: '41', colorName: 'Porcelain White', colorHex: '#F4F0E8', stockQuantity: 2, lowStockThreshold: 3, isActive: true },
@@ -588,7 +596,7 @@ export const INITIAL_PRODUCTS: AdminProduct[] = [
     isPublished: true,
     isFeatured: false,
     images: [
-      { id: 'img-09a', url: '/images/prod-accessories-flatlay.jpg', alt: 'Espresso Pebbled Leather Crossbody Bag', colorName: 'Espresso', isPrimary: true },
+      { id: 'img-09a', url: PLACEHOLDER_CATALOG_IMAGE, alt: 'Espresso Pebbled Leather Crossbody Bag', colorName: 'Espresso', isPrimary: true },
     ],
     variants: [
       { id: 'v-09-os-e', sku: 'PRF-ACC-ESP-OS', size: 'One Size', colorName: 'Espresso', colorHex: '#4A3428', stockQuantity: 7, lowStockThreshold: 3, isActive: true },
@@ -614,7 +622,7 @@ export const INITIAL_PRODUCTS: AdminProduct[] = [
     isPublished: true,
     isFeatured: false,
     images: [
-      { id: 'img-10a', url: '/images/prod-underwear-pack.jpg', alt: 'Folded organic cotton boxer briefs and ribbed singlets', colorName: 'Charcoal / Porcelain', isPrimary: true },
+      { id: 'img-10a', url: PLACEHOLDER_CATALOG_IMAGE, alt: 'Folded organic cotton boxer briefs and ribbed singlets', colorName: 'Charcoal / Porcelain', isPrimary: true },
     ],
     variants: [
       { id: 'v-10-s', sku: 'PRF-UND-MIX-S', size: 'S', colorName: 'Charcoal / Porcelain', colorHex: '#1E1E1E', stockQuantity: 12, lowStockThreshold: 3, isActive: true },
@@ -644,7 +652,7 @@ export const INITIAL_PRODUCTS: AdminProduct[] = [
     isFeatured: false,
     badge: 'Sale',
     images: [
-      { id: 'img-11a', url: '/images/prod-trousers-charcoal.jpg', alt: 'Sandstone Tailored Resort Shorts', colorName: 'Charcoal', isPrimary: true },
+      { id: 'img-11a', url: PLACEHOLDER_CATALOG_IMAGE, alt: 'Sandstone Tailored Resort Shorts', colorName: 'Charcoal', isPrimary: true },
     ],
     variants: [
       { id: 'v-11-30', sku: 'PRF-SHT-SND-30', size: '30', colorName: 'Charcoal', colorHex: '#1E1E1E', stockQuantity: 5, lowStockThreshold: 3, isActive: true },
@@ -674,7 +682,7 @@ export const INITIAL_PRODUCTS: AdminProduct[] = [
     isFeatured: false,
     badge: 'Sale',
     images: [
-      { id: 'img-12a', url: '/images/prod-tracksuit-stone.jpg', alt: 'Heritage Heavyweight Studio Hoodie in warm stone', colorName: 'Warm Stone', isPrimary: true },
+      { id: 'img-12a', url: PLACEHOLDER_CATALOG_IMAGE, alt: 'Heritage Heavyweight Studio Hoodie in warm stone', colorName: 'Warm Stone', isPrimary: true },
     ],
     variants: [
       { id: 'v-12-m', sku: 'PRF-HDY-STN-M', size: 'M', colorName: 'Warm Stone', colorHex: '#C8BFAF', stockQuantity: 5, lowStockThreshold: 3, isActive: true },
@@ -701,7 +709,7 @@ export const INITIAL_PRODUCTS: AdminProduct[] = [
     isPublished: true,
     isFeatured: false,
     images: [
-      { id: 'img-13a', url: '/images/prod-accessories-flatlay.jpg', alt: 'Sandstone Structured Twill Cap', colorName: 'Sandstone', isPrimary: true },
+      { id: 'img-13a', url: PLACEHOLDER_CATALOG_IMAGE, alt: 'Sandstone Structured Twill Cap', colorName: 'Sandstone', isPrimary: true },
     ],
     variants: [
       { id: 'v-13-os-s', sku: 'PRF-CAP-SND-OS', size: 'One Size', colorName: 'Sandstone', colorHex: '#D2C7B8', stockQuantity: 8, lowStockThreshold: 3, isActive: true },
@@ -727,7 +735,7 @@ export const INITIAL_PRODUCTS: AdminProduct[] = [
     isPublished: true,
     isFeatured: false,
     images: [
-      { id: 'img-14a', url: '/images/prod-accessories-flatlay.jpg', alt: 'Matte Espresso Leather Dress Belt', colorName: 'Espresso', isPrimary: true },
+      { id: 'img-14a', url: PLACEHOLDER_CATALOG_IMAGE, alt: 'Matte Espresso Leather Dress Belt', colorName: 'Espresso', isPrimary: true },
     ],
     variants: [
       { id: 'v-14-32', sku: 'PRF-BLT-ESP-32', size: '32', colorName: 'Espresso', colorHex: '#2B231E', stockQuantity: 6, lowStockThreshold: 3, isActive: true },

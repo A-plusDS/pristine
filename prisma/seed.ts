@@ -54,12 +54,14 @@ async function main() {
       update: {
         name: col.name,
         description: col.description,
+        bannerUrl: col.bannerUrl ?? null,
         isFeatured: col.isFeatured,
       },
       create: {
         name: col.name,
         slug: col.slug,
         description: col.description,
+        bannerUrl: col.bannerUrl ?? null,
         isFeatured: col.isFeatured,
       },
     });
@@ -75,6 +77,7 @@ async function main() {
       update: {
         name: b.name,
         slug: b.slug,
+        logoUrl: b.logoUrl ?? null,
         isActive: b.isActive,
       },
       create: {
@@ -170,25 +173,7 @@ async function main() {
     });
   }
 
-  // 6. Coupons
-  for (const promo of INITIAL_PROMO_CODES) {
-    await prisma.coupon.upsert({
-      where: { code: promo.code },
-      update: {},
-      create: {
-        code: promo.code,
-        discountType: promo.discountType,
-        value: new Prisma.Decimal(promo.value),
-        minOrderValue: new Prisma.Decimal(promo.minOrderValue),
-        usesCount: promo.usesCount,
-        maxUses: promo.maxUses,
-        description: promo.description,
-        isActive: promo.isActive,
-      },
-    });
-  }
-
-  // 7. Products + Variants + Images + Collections
+  // 6. Starter Products + Variants + Images + Collections (idempotent by slug; preserves admin edits)
   const variantIdBySku = new Map<string, { id: string; productId: string }>();
   for (const prod of INITIAL_PRODUCTS) {
     const categoryId = categoryIdBySlug.get(prod.categorySlug);
@@ -260,59 +245,85 @@ async function main() {
     }
   }
 
-  // 8. Sample Orders (idempotent by orderNumber)
-  for (const ord of INITIAL_ORDERS) {
-    const exists = await prisma.order.findUnique({ where: { orderNumber: ord.orderNumber } });
-    if (exists) continue;
+  const seedDemoData = process.env.SEED_DEMO_DATA === 'true';
 
-    const resolvedItems = ord.items
-      .map((item) => {
-        const match = variantIdBySku.get(item.sku);
-        if (!match) return null;
-        return {
-          variantId: match.id,
-          productId: match.productId,
-          productTitle: item.productTitle,
-          brandName: item.brandName ?? null,
-          sku: item.sku,
-          variantSize: item.size,
-          variantColor: item.colorName,
-          imageUrl: item.imageUrl,
-          unitPrice: new Prisma.Decimal(item.unitPrice),
-          quantity: item.quantity,
-          totalPrice: new Prisma.Decimal(item.totalPrice),
-        };
-      })
-      .filter((x): x is NonNullable<typeof x> => x !== null);
+  if (seedDemoData) {
+    // 7. Demo Coupons
+    for (const promo of INITIAL_PROMO_CODES) {
+      await prisma.coupon.upsert({
+        where: { code: promo.code },
+        update: {},
+        create: {
+          code: promo.code,
+          discountType: promo.discountType,
+          value: new Prisma.Decimal(promo.value),
+          minOrderValue: new Prisma.Decimal(promo.minOrderValue),
+          usesCount: promo.usesCount,
+          maxUses: promo.maxUses,
+          description: promo.description,
+          isActive: promo.isActive,
+        },
+      });
+    }
 
-    if (resolvedItems.length === 0) continue;
+    // 8. Demo Sample Orders (idempotent by orderNumber)
+    for (const ord of INITIAL_ORDERS) {
+      const exists = await prisma.order.findUnique({ where: { orderNumber: ord.orderNumber } });
+      if (exists) continue;
 
-    await prisma.order.create({
-      data: {
-        orderNumber: ord.orderNumber,
-        customerName: ord.customerName,
-        customerPhone: ord.customerPhone,
-        customerEmail: ord.customerEmail ?? null,
-        isGuest: ord.isGuest,
-        fulfillmentType: ord.fulfillmentType,
-        deliveryZone: ord.deliveryZone ?? null,
-        shippingAddressJson: ord.shippingAddress ?? Prisma.JsonNull,
-        pickupLocationName: ord.pickupLocationName ?? null,
-        couponCode: ord.couponCode ?? null,
-        subtotal: new Prisma.Decimal(ord.subtotal),
-        discountAmount: new Prisma.Decimal(ord.discountAmount),
-        shippingFee: new Prisma.Decimal(ord.shippingFee),
-        totalAmount: new Prisma.Decimal(ord.totalAmount),
-        orderStatus: ord.orderStatus,
-        paymentStatus: ord.paymentStatus,
-        paymentMethod: ord.paymentMethod,
-        customerNotes: ord.customerNotes ?? null,
-        items: { create: resolvedItems },
-      },
-    });
+      const resolvedItems = ord.items
+        .map((item) => {
+          const match = variantIdBySku.get(item.sku);
+          if (!match) return null;
+          return {
+            variantId: match.id,
+            productId: match.productId,
+            productTitle: item.productTitle,
+            brandName: item.brandName ?? null,
+            sku: item.sku,
+            variantSize: item.size,
+            variantColor: item.colorName,
+            imageUrl: item.imageUrl,
+            unitPrice: new Prisma.Decimal(item.unitPrice),
+            quantity: item.quantity,
+            totalPrice: new Prisma.Decimal(item.totalPrice),
+          };
+        })
+        .filter((x): x is NonNullable<typeof x> => x !== null);
+
+      if (resolvedItems.length === 0) continue;
+
+      await prisma.order.create({
+        data: {
+          orderNumber: ord.orderNumber,
+          customerName: ord.customerName,
+          customerPhone: ord.customerPhone,
+          customerEmail: ord.customerEmail ?? null,
+          isGuest: ord.isGuest,
+          fulfillmentType: ord.fulfillmentType,
+          deliveryZone: ord.deliveryZone ?? null,
+          shippingAddressJson: ord.shippingAddress ?? Prisma.JsonNull,
+          pickupLocationName: ord.pickupLocationName ?? null,
+          couponCode: ord.couponCode ?? null,
+          subtotal: new Prisma.Decimal(ord.subtotal),
+          discountAmount: new Prisma.Decimal(ord.discountAmount),
+          shippingFee: new Prisma.Decimal(ord.shippingFee),
+          totalAmount: new Prisma.Decimal(ord.totalAmount),
+          orderStatus: ord.orderStatus,
+          paymentStatus: ord.paymentStatus,
+          paymentMethod: ord.paymentMethod,
+          customerNotes: ord.customerNotes ?? null,
+          items: { create: resolvedItems },
+        },
+      });
+    }
   }
 
-  console.log('Seed completed cleanly.');
+  console.log(
+    seedDemoData
+      ? 'Seed completed cleanly (with starter catalog, demo coupons & sample orders).'
+      : 'Production seed completed cleanly (categories, collections, brands, starter products, delivery zones, pickup location, store settings).'
+  );
 }
 
 main()

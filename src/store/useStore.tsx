@@ -10,6 +10,7 @@ import {
   STORE_PICKUP_LOCATIONS,
 } from '@/data/catalog';
 import { StorefrontBootstrapData } from '@/lib/catalog-service';
+import { DEFAULT_STOREFRONT_CONTENT } from '@/lib/storefront-content';
 import {
   buildWhatsAppEnquiryUrl as buildEnquiryUrl,
   buildWhatsAppOrderMessage as buildOrderMsg,
@@ -470,6 +471,7 @@ export function StoreProvider({
           deliverySummaryShort: PROTOTYPE_CONFIG.deliverySummaryShort,
           deliveryConditionsNote: PROTOTYPE_CONFIG.deliveryConditionsNote,
           tickerText: PROTOTYPE_CONFIG.tickerText,
+          storefrontContent: DEFAULT_STOREFRONT_CONTENT,
         },
         publicProducts,
         getPublicProductBySlug,

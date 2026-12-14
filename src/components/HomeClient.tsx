@@ -11,10 +11,15 @@ import { ShopTheLookSection } from '@/components/ShopTheLookSection';
 import { StoreImage } from '@/components/StoreImage';
 import { WhatsAppIcon } from '@/components/WhatsAppIcon';
 import { PROTOTYPE_CONFIG } from '@/data/catalog';
+import { resolveStorefrontContent } from '@/lib/storefront-content';
 import { useStore } from '@/store/useStore';
 
 export function HomeClient() {
   const { publicProducts, pickupLocations, storeSettings } = useStore();
+  const { boutique } = useMemo(
+    () => resolveStorefrontContent(storeSettings.storefrontContent),
+    [storeSettings.storefrontContent]
+  );
 
   const newArrivals = useMemo(
     () => publicProducts.filter((p) => p.collections.includes('new-arrivals')).slice(0, 4),
@@ -87,8 +92,8 @@ export function HomeClient() {
           <ScrollReveal direction="left" className="md:col-span-5">
             <div className="relative aspect-[16/10] w-full overflow-hidden rounded-md border border-border-subtle bg-[#ECE4D8] shadow-sm">
               <StoreImage
-                src="/images/visit-pristine-boutique.jpg"
-                alt="Pristine Fashion Closet architectural boutique exterior with travertine facade, warm interior lighting, and curated menswear racks"
+                src={boutique.imageUrl}
+                alt={boutique.imageAlt}
                 sizes="(max-width: 768px) 100vw, 42vw"
                 className="object-cover object-center transition-transform duration-700 ease-out hover:scale-[1.03]"
               />
@@ -97,14 +102,13 @@ export function HomeClient() {
 
           <ScrollReveal direction="right" delayMs={100} className="md:col-span-7">
             <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-brand-terracotta sm:text-[11px]">
-              Visit Pristine
+              {boutique.eyebrow}
             </p>
             <h2 className="mt-1.5 font-display text-xl font-bold uppercase tracking-[0.03em] text-brand-charcoal sm:mt-2 sm:text-3xl">
-              Step into our Lekki store.
+              {boutique.headline}
             </h2>
             <p className="mt-2.5 max-w-lg text-xs leading-relaxed text-ink-secondary sm:mt-3 sm:text-sm">
-              Explore pieces in person, confirm your fit, or collect your online order directly
-              through in-store pickup.
+              {boutique.description}
             </p>
 
             <div className="mt-4 flex items-start gap-2 text-xs font-medium text-brand-charcoal sm:text-sm">

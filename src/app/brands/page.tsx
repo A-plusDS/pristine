@@ -34,13 +34,18 @@ function selectBrandProductImage(products: PublicProduct[]): { url: string; alt:
 }
 
 export default function BrandsPage() {
-  const { activeStorefrontBrands, publicProducts } = useStore();
+  const { brands, activeStorefrontBrands, publicProducts } = useStore();
   const [searchQuery, setSearchQuery] = useState('');
   const [visibleCount, setVisibleCount] = useState(20);
 
+  const visibleBrands =
+    activeStorefrontBrands.length > 0
+      ? activeStorefrontBrands
+      : brands.filter((b) => b.isActive).sort((a, b) => a.name.localeCompare(b.name));
+
   const brandCards = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return activeStorefrontBrands
+    return visibleBrands
       .filter((brand) => (!q ? true : brand.name.toLowerCase().includes(q)))
       .map((brand) => {
         const brandProducts = publicProducts.filter((p) => p.brandId === brand.id);
@@ -51,7 +56,7 @@ export default function BrandsPage() {
           image,
         };
       });
-  }, [activeStorefrontBrands, publicProducts, searchQuery]);
+  }, [visibleBrands, publicProducts, searchQuery]);
 
   const displayedCards = brandCards.slice(0, visibleCount);
   const hasMore = brandCards.length > visibleCount;
@@ -129,16 +134,12 @@ export default function BrandsPage() {
                         className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.04]"
                       />
                     ) : brand.logoUrl ? (
-                      <div className="relative flex h-full w-full items-center justify-center bg-[#FDFBF7] p-8">
-                        <StoreImage
-                          src={brand.logoUrl}
-                          alt={`${brand.name} logo`}
-                          fill={false}
-                          width={160}
-                          height={96}
-                          className="max-h-24 max-w-full object-contain"
-                        />
-                      </div>
+                      <StoreImage
+                        src={brand.logoUrl}
+                        alt={`${brand.name} at Pristine Fashion Closet`}
+                        sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
+                        className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                      />
                     ) : (
                       <div className="flex h-full w-full flex-col items-center justify-center bg-[#FDFBF7] px-4 text-center">
                         <span className="font-display text-3xl font-bold uppercase tracking-[0.08em] text-brand-charcoal/20">

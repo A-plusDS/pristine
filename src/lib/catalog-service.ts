@@ -9,12 +9,14 @@ import {
   INITIAL_PRODUCTS,
   INITIAL_PROMO_BANNER,
   INITIAL_PROMO_CODES,
+  PLACEHOLDER_CATALOG_IMAGE,
   PROTOTYPE_CONFIG,
   STORE_PICKUP_LOCATIONS,
 } from '@/data/catalog';
 import { releaseExpiredInventoryHolds } from '@/lib/inventory-holds';
 import { isUnpaidOnlineCheckout } from '@/lib/order-statuses';
 import { isDatabaseConfigured, prisma } from '@/lib/prisma';
+import { DEFAULT_STOREFRONT_CONTENT, resolveStorefrontContent } from '@/lib/storefront-content';
 import {
   AdminProduct,
   Brand,
@@ -50,6 +52,7 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   deliverySummaryShort: PROTOTYPE_CONFIG.deliverySummaryShort,
   deliveryConditionsNote: PROTOTYPE_CONFIG.deliveryConditionsNote,
   tickerText: PROTOTYPE_CONFIG.tickerText,
+  storefrontContent: DEFAULT_STOREFRONT_CONTENT,
 };
 
 export interface StorefrontBootstrapData {
@@ -104,6 +107,17 @@ export function mapPrismaDeliveryZone(z: {
   };
 }
 
+async function readStorefrontContentFromDb() {
+  try {
+    const rows = await prisma.$queryRaw<{ storefront_content_json: unknown }[]>`
+      SELECT storefront_content_json FROM store_settings LIMIT 1
+    `;
+    return resolveStorefrontContent(rows[0]?.storefront_content_json);
+  } catch {
+    return DEFAULT_STOREFRONT_CONTENT;
+  }
+}
+
 function mapPrismaStoreSettings(
   s: {
     id: string;
@@ -118,9 +132,10 @@ function mapPrismaStoreSettings(
     deliverySummaryShort: string;
     deliveryConditionsNote: string;
     tickerText: string;
-  } | null
+  } | null,
+  storefrontContent = DEFAULT_STOREFRONT_CONTENT
 ): StoreSettings {
-  if (!s) return DEFAULT_STORE_SETTINGS;
+  if (!s) return { ...DEFAULT_STORE_SETTINGS, storefrontContent };
   return {
     id: s.id,
     whatsappNumberRaw: s.whatsappNumberRaw,
@@ -134,6 +149,7 @@ function mapPrismaStoreSettings(
     deliverySummaryShort: s.deliverySummaryShort,
     deliveryConditionsNote: s.deliveryConditionsNote,
     tickerText: s.tickerText,
+    storefrontContent,
   };
 }
 
@@ -343,6 +359,7 @@ async function queryStorefrontBootstrap(): Promise<StorefrontBootstrapData> {
     dbPickups,
     dbZones,
     dbSettings,
+    storefrontContent,
   ] = await Promise.all([
     prisma.brand.findMany({ orderBy: { name: 'asc' } }),
     prisma.category.findMany({ where: { isActive: true }, orderBy: { displayOrder: 'asc' } }),
@@ -364,6 +381,7 @@ async function queryStorefrontBootstrap(): Promise<StorefrontBootstrapData> {
       orderBy: [{ displayOrder: 'asc' }, { name: 'asc' }],
     }),
     prisma.storeSettings.findFirst(),
+    readStorefrontContentFromDb(),
   ]);
 
   const brands = dbBrands.map(mapPrismaBrand);
@@ -388,7 +406,7 @@ async function queryStorefrontBootstrap(): Promise<StorefrontBootstrapData> {
             slug: c.slug as CategorySlug,
             description: c.description ?? '',
             subCategories: c.subCategories,
-            imageUrl: c.imageUrl ?? '/images/prod-set-terracotta.jpg',
+            imageUrl: c.imageUrl ?? PLACEHOLDER_CATALOG_IMAGE,
             sizeScale: c.sizeScale,
             displayOrder: c.displayOrder,
             isActive: c.isActive,
@@ -401,6 +419,7 @@ async function queryStorefrontBootstrap(): Promise<StorefrontBootstrapData> {
             name: c.name,
             slug: c.slug as CollectionSlug,
             description: c.description ?? '',
+            bannerUrl: c.bannerUrl ?? PLACEHOLDER_CATALOG_IMAGE,
             isFeatured: c.isFeatured,
           }))
         : COLLECTIONS,
@@ -432,7 +451,7 @@ async function queryStorefrontBootstrap(): Promise<StorefrontBootstrapData> {
           }))
         : STORE_PICKUP_LOCATIONS,
     deliveryZones: dbZones.length > 0 ? dbZones.map(mapPrismaDeliveryZone) : DELIVERY_ZONES,
-    storeSettings: mapPrismaStoreSettings(dbSettings),
+    storeSettings: mapPrismaStoreSettings(dbSettings, storefrontContent),
   };
 }
 
@@ -500,6 +519,7 @@ export async function getAdminBootstrap(): Promise<AdminBootstrapData> {
     dbPickups,
     dbZones,
     dbSettings,
+    storefrontContent,
   ] = await Promise.all([
     prisma.brand.findMany({ orderBy: { name: 'asc' } }),
     prisma.category.findMany({ orderBy: { displayOrder: 'asc' } }),
@@ -522,6 +542,7 @@ export async function getAdminBootstrap(): Promise<AdminBootstrapData> {
     prisma.storePickupLocation.findMany({ orderBy: { name: 'asc' } }),
     prisma.deliveryZone.findMany({ orderBy: [{ displayOrder: 'asc' }, { name: 'asc' }] }),
     prisma.storeSettings.findFirst(),
+    readStorefrontContentFromDb(),
   ]);
 
   const orders = dbOrders.map(mapPrismaOrder);
@@ -560,7 +581,7 @@ export async function getAdminBootstrap(): Promise<AdminBootstrapData> {
             slug: c.slug as CategorySlug,
             description: c.description ?? '',
             subCategories: c.subCategories,
-            imageUrl: c.imageUrl ?? '/images/prod-set-terracotta.jpg',
+            imageUrl: c.imageUrl ?? PLACEHOLDER_CATALOG_IMAGE,
             sizeScale: c.sizeScale,
             displayOrder: c.displayOrder,
             isActive: c.isActive,
@@ -573,6 +594,7 @@ export async function getAdminBootstrap(): Promise<AdminBootstrapData> {
             name: c.name,
             slug: c.slug as CollectionSlug,
             description: c.description ?? '',
+            bannerUrl: c.bannerUrl ?? PLACEHOLDER_CATALOG_IMAGE,
             isFeatured: c.isFeatured,
           }))
         : COLLECTIONS,
@@ -617,6 +639,6 @@ export async function getAdminBootstrap(): Promise<AdminBootstrapData> {
           }))
         : STORE_PICKUP_LOCATIONS,
     deliveryZones: dbZones.length > 0 ? dbZones.map(mapPrismaDeliveryZone) : DELIVERY_ZONES,
-    storeSettings: mapPrismaStoreSettings(dbSettings),
+    storeSettings: mapPrismaStoreSettings(dbSettings, storefrontContent),
   };
 }

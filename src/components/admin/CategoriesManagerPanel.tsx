@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { Pencil, Plus, Trash2, Upload, X } from 'lucide-react';
+import { PLACEHOLDER_CATALOG_IMAGE } from '@/data/catalog';
 import { AdminProduct, Category, Collection } from '@/types/commerce';
 
 interface CategoriesManagerPanelProps {
@@ -39,6 +40,7 @@ export function CategoriesManagerPanel({
   const [editingCol, setEditingCol] = useState<Collection | null>(null);
   const [colName, setColName] = useState('');
   const [colDesc, setColDesc] = useState('');
+  const [colBannerUrl, setColBannerUrl] = useState('');
   const [colFeatured, setColFeatured] = useState(false);
 
   const openCreateCategory = () => {
@@ -67,15 +69,21 @@ export function CategoriesManagerPanel({
     setCatError(null);
   };
 
-  const handleUploadCategoryImage = async (file?: File | null) => {
+  const handleUploadCoverImage = async (
+    file: File | null | undefined,
+    onSuccess: (url: string) => void,
+    toastLabel: string
+  ) => {
     if (!file) return;
     const res = await onUploadImage(file);
     if (!res.ok || !res.url) {
-      setCatError(res.error ?? 'Could not upload category image.');
+      const msg = res.error ?? 'Could not upload image.';
+      setCatError(msg);
+      showToast(msg, 'warning');
       return;
     }
-    setCatImageUrl(res.url);
-    showToast('Category image uploaded', 'success');
+    onSuccess(res.url);
+    showToast(toastLabel, 'success');
   };
 
   const handleSaveCategory = async (e: React.FormEvent) => {
@@ -165,6 +173,7 @@ export function CategoriesManagerPanel({
         id: editingCol.id,
         name: colName.trim(),
         description: colDesc.trim(),
+        bannerUrl: colBannerUrl.trim() || null,
         isFeatured: colFeatured,
       }),
     });
@@ -270,34 +279,54 @@ export function CategoriesManagerPanel({
         </h2>
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {collections.map((col) => {
-            const count = adminProducts.filter((p) => p.collections.includes(col.slug)).length;
+            const linkedProducts = adminProducts.filter((p) => p.collections.includes(col.slug));
+            const count = linkedProducts.length;
+            const coverUrl =
+              col.bannerUrl ||
+              linkedProducts[0]?.images[0]?.url ||
+              PLACEHOLDER_CATALOG_IMAGE;
             return (
               <div
                 key={col.id}
-                className="flex flex-col justify-between rounded-md border border-border-subtle bg-white p-4"
+                className="flex flex-col overflow-hidden rounded-md border border-border-subtle bg-white"
               >
-                <div>
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="text-sm font-semibold text-brand-charcoal">{col.name}</p>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingCol(col);
-                        setColName(col.name);
-                        setColDesc(col.description);
-                        setColFeatured(col.isFeatured);
-                      }}
-                      aria-label={`Edit ${col.name}`}
-                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xs border border-border-default hover:border-brand-terracotta hover:text-brand-terracotta"
-                    >
-                      <Pencil className="h-3 w-3" />
-                    </button>
-                  </div>
-                  <p className="mt-1 text-xs text-ink-secondary">{col.description}</p>
+                <div className="relative">
+                  <img
+                    src={coverUrl}
+                    alt={col.name}
+                    className="h-32 w-full object-cover object-top"
+                  />
+                  {col.isFeatured && (
+                    <span className="absolute top-2 left-2 rounded-xs bg-brand-charcoal/85 px-2 py-0.5 text-[10px] font-semibold uppercase text-white">
+                      Featured
+                    </span>
+                  )}
                 </div>
-                <p className="mt-3 text-xs font-semibold text-brand-burnt-orange">
-                  {count} linked {count === 1 ? 'product' : 'products'}
-                </p>
+                <div className="flex flex-1 flex-col justify-between p-4">
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-sm font-semibold text-brand-charcoal">{col.name}</p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingCol(col);
+                          setColName(col.name);
+                          setColDesc(col.description);
+                          setColBannerUrl(col.bannerUrl ?? coverUrl);
+                          setColFeatured(col.isFeatured);
+                        }}
+                        aria-label={`Edit ${col.name}`}
+                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xs border border-border-default hover:border-brand-terracotta hover:text-brand-terracotta"
+                      >
+                        <Pencil className="h-3 w-3" />
+                      </button>
+                    </div>
+                    <p className="mt-1 text-xs text-ink-secondary">{col.description}</p>
+                  </div>
+                  <p className="mt-3 text-xs font-semibold text-brand-burnt-orange">
+                    {count} linked {count === 1 ? 'product' : 'products'}
+                  </p>
+                </div>
               </div>
             );
           })}
@@ -401,7 +430,11 @@ export function CategoriesManagerPanel({
                     accept="image/jpeg,image/png,image/webp,image/avif"
                     className="hidden"
                     onChange={(e) => {
-                      handleUploadCategoryImage(e.target.files?.[0]);
+                      handleUploadCoverImage(
+                        e.target.files?.[0],
+                        setCatImageUrl,
+                        'Category image uploaded'
+                      );
                       e.currentTarget.value = '';
                     }}
                   />
@@ -415,6 +448,33 @@ export function CategoriesManagerPanel({
               />
             </div>
 
+            <div>
+              <div className="flex items-center justify-between">
+                <label className="block font-semibold text-brand-charcoal">Cover Image URL</label>
+                <label className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-brand-terracotta hover:underline">
+                  <Upload className="h-3 w-3" /> Upload Image
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/avif"
+                    className="hidden"
+                    onChange={(e) => {
+                      handleUploadCoverImage(
+                        e.target.files?.[0],
+                        setColBannerUrl,
+                        'Collection cover uploaded'
+                      );
+                      e.currentTarget.value = '';
+                    }}
+                  />
+                </label>
+              </div>
+              <input
+                type="text"
+                value={colBannerUrl}
+                onChange={(e) => setColBannerUrl(e.target.value)}
+                className="mt-1 h-9 w-full rounded-sm border border-border-default px-3"
+              />
+            </div>
             <label className="inline-flex cursor-pointer items-center gap-2 font-semibold">
               <input
                 type="checkbox"
@@ -485,6 +545,33 @@ export function CategoriesManagerPanel({
                 value={colDesc}
                 onChange={(e) => setColDesc(e.target.value)}
                 className="mt-1 w-full rounded-sm border border-border-default p-2.5"
+              />
+            </div>
+            <div>
+              <div className="flex items-center justify-between">
+                <label className="block font-semibold text-brand-charcoal">Cover Image URL</label>
+                <label className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-brand-terracotta hover:underline">
+                  <Upload className="h-3 w-3" /> Upload Image
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/avif"
+                    className="hidden"
+                    onChange={(e) => {
+                      handleUploadCoverImage(
+                        e.target.files?.[0],
+                        setColBannerUrl,
+                        'Collection cover uploaded'
+                      );
+                      e.currentTarget.value = '';
+                    }}
+                  />
+                </label>
+              </div>
+              <input
+                type="text"
+                value={colBannerUrl}
+                onChange={(e) => setColBannerUrl(e.target.value)}
+                className="mt-1 h-9 w-full rounded-sm border border-border-default px-3"
               />
             </div>
             <label className="inline-flex cursor-pointer items-center gap-2 font-semibold">

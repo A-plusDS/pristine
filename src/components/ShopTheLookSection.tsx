@@ -15,94 +15,27 @@ import {
   useStore,
 } from '@/store/useStore';
 import { StoreImage } from '@/components/StoreImage';
+import { StudioLookBoard } from '@/components/StudioLookBoard';
+import { resolveStorefrontContent } from '@/lib/storefront-content';
 import { ScrollReveal } from './ScrollReveal';
 
-interface OutfitHotspot {
-  id: string;
-  number: string;
-  productSlug: string;
-  slotLabel: string;
-  styleNote: string;
-  top: string;
-  left: string;
-}
-
-const LOOK_HOTSPOTS: OutfitHotspot[] = [
-  {
-    id: 'hs-1',
-    number: '01',
-    productSlug: 'burnt-terracotta-twill-overshirt',
-    slotLabel: 'Overshirt',
-    styleNote: '340 GSM heavy cotton twill — worn open for clean vertical structure.',
-    top: '28%',
-    left: '19%',
-  },
-  {
-    id: 'hs-2',
-    number: '02',
-    productSlug: 'porcelain-cuban-collar-shirt',
-    slotLabel: 'Shirt',
-    styleNote: 'Crisp porcelain shirting underneath balances the warm terracotta outer layer.',
-    top: '35%',
-    left: '34%',
-  },
-  {
-    id: 'hs-3',
-    number: '03',
-    productSlug: 'tailored-charcoal-pleated-trousers',
-    slotLabel: 'Trousers',
-    styleNote: 'Matte charcoal pleated taper anchors the outfit cleanly.',
-    top: '75%',
-    left: '31%',
-  },
-  {
-    id: 'hs-4',
-    number: '04',
-    productSlug: 'sandstone-structured-twill-cap',
-    slotLabel: 'Cap',
-    styleNote: 'Six-panel sandstone twill cap adds a subtle tonal crown to the look.',
-    top: '19%',
-    left: '74%',
-  },
-  {
-    id: 'hs-5',
-    number: '05',
-    productSlug: 'espresso-leather-crossbody-kit',
-    slotLabel: 'Crossbody Bag',
-    styleNote: 'Structured espresso pebbled leather crossbody with brushed gunmetal hardware.',
-    top: '48%',
-    left: '68%',
-  },
-  {
-    id: 'hs-6',
-    number: '06',
-    productSlug: 'matte-espresso-leather-belt',
-    slotLabel: 'Belt',
-    styleNote: '30mm full-grain matte leather dress belt ties the trousers and bag together.',
-    top: '50%',
-    left: '87.5%',
-  },
-  {
-    id: 'hs-7',
-    number: '07',
-    productSlug: 'porcelain-low-top-leather-sneakers',
-    slotLabel: 'Sneakers',
-    styleNote: 'Full-grain porcelain leather low-tops with tonal gum cupsoles.',
-    top: '77%',
-    left: '76%',
-  },
-];
-
 export function ShopTheLookSection() {
-  const { publicProducts, openQuickBuy } = useStore();
-  const [activeId, setActiveId] = useState<string>(LOOK_HOTSPOTS[0].id);
+  const { publicProducts, openQuickBuy, storeSettings } = useStore();
+  const { shopTheLook } = useMemo(
+    () => resolveStorefrontContent(storeSettings.storefrontContent),
+    [storeSettings.storefrontContent]
+  );
+  const [activeId, setActiveId] = useState<string>(shopTheLook.items[0]?.id ?? '');
 
   const resolvedHotspots = useMemo(() => {
-    return LOOK_HOTSPOTS.map((hs) => ({
-      ...hs,
-      product: publicProducts.find((p) => p.slug === hs.productSlug) ?? null,
-    })).filter((h) => h.product !== null);
-  }, [publicProducts]);
+    if (!shopTheLook.isActive) return [];
+    return shopTheLook.items
+      .map((hs) => ({
+        ...hs,
+        product: publicProducts.find((p) => p.slug === hs.productSlug) ?? null,
+      }))
+      .filter((h) => h.product !== null);
+  }, [publicProducts, shopTheLook.isActive, shopTheLook.items]);
 
   const activeIndex = Math.max(
     0,
@@ -110,8 +43,9 @@ export function ShopTheLookSection() {
   );
   const activeItem = resolvedHotspots[activeIndex] ?? resolvedHotspots[0];
 
-  if (!activeItem || !activeItem.product) return null;
+  if (!shopTheLook.isActive || !activeItem || !activeItem.product) return null;
 
+  const layoutMode = shopTheLook.layoutMode ?? 'collage';
   const activeProduct = activeItem.product;
   const isPriceOnRequest = activeProduct.priceState.mode === 'PRICE_ON_REQUEST';
   const totalStock = activeProduct.variants.reduce((sum, v) => sum + v.stockQuantity, 0);
@@ -136,10 +70,10 @@ export function ShopTheLookSection() {
         <div className="flex flex-col justify-between gap-3 border-b border-border-subtle pb-4 sm:flex-row sm:items-end sm:pb-5">
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-brand-terracotta sm:text-[11px]">
-              A Closer Look
+              {shopTheLook.eyebrow}
             </p>
             <h2 className="mt-1.5 font-display text-xl font-semibold uppercase tracking-[0.06em] text-brand-charcoal sm:text-2xl lg:text-3xl">
-              Shop the Complete Look
+              {shopTheLook.heading}
             </h2>
           </div>
           <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-muted tabular-nums">
@@ -149,48 +83,66 @@ export function ShopTheLookSection() {
       </ScrollReveal>
 
       <div className="mt-7 grid grid-cols-1 items-start gap-7 lg:mt-10 lg:grid-cols-12 lg:items-stretch lg:gap-10">
-        {/* Left: Editorial Flat-Lay with Numbered Pins */}
+        {/* Left: Editorial Flat-Lay Studio Board (Auto-Matched) OR Single Flat-Lay Pin Map */}
         <ScrollReveal direction="left" className="lg:col-span-6">
-          <div className="relative aspect-[3/4] w-full overflow-hidden rounded-sm border border-border-subtle/60 bg-[#F7F3EC]">
-            <StoreImage
-              src="/images/prod-flatlay-outfit.jpg"
-              alt="Complete Pristine menswear outfit flat-lay — burnt-terracotta overshirt, crisp white shirt, charcoal trousers, cap, leather crossbody bag, belt, and off-white leather sneakers"
-              sizes="(max-width: 1024px) 100vw, 48vw"
-              className="object-cover object-center"
+          {layoutMode === 'collage' ? (
+            <StudioLookBoard
+              items={resolvedHotspots.map((hs) => ({
+                id: hs.id,
+                number: hs.number,
+                label: hs.product!.title,
+                imageUrl: hs.product!.images[0]?.url,
+                alt: hs.product!.title,
+              }))}
+              activeId={activeItem.id}
+              onSelect={setActiveId}
             />
-            {resolvedHotspots.map((hs) => {
-              const isActive = hs.id === activeItem.id;
-              return (
-                <button
-                  key={hs.id}
-                  type="button"
-                  onClick={() => setActiveId(hs.id)}
-                  aria-label={`Inspect ${hs.product?.title}`}
-                  aria-pressed={isActive}
-                  style={{ top: hs.top, left: hs.left }}
-                  className="group/pin absolute -translate-x-1/2 -translate-y-1/2 focus:outline-none"
-                >
-                  {isActive && (
-                    <span className="pointer-events-none absolute -inset-1.5 rounded-full border border-brand-terracotta/70 animate-ping [animation-duration:2.4s]" />
-                  )}
-                  <span
-                    className={`relative flex h-6 w-6 items-center justify-center rounded-full text-[9.5px] font-semibold tabular-nums shadow-md transition-all duration-200 sm:h-7 sm:w-7 sm:text-[10px] ${
-                      isActive
-                        ? 'scale-110 bg-brand-terracotta text-white ring-2 ring-white'
-                        : 'bg-white/95 text-brand-charcoal ring-1 ring-black/15 hover:scale-105 hover:bg-brand-charcoal hover:text-white'
-                    }`}
+          ) : (
+            <div className="relative aspect-[3/4] w-full overflow-hidden rounded-sm border border-border-subtle/60 bg-[#F7F3EC]">
+              <StoreImage
+                src={shopTheLook.imageUrl}
+                alt={shopTheLook.imageAlt}
+                sizes="(max-width: 1024px) 100vw, 48vw"
+                className="object-cover object-center"
+              />
+              {resolvedHotspots.map((hs) => {
+                const isActive = hs.id === activeItem.id;
+                return (
+                  <button
+                    key={hs.id}
+                    type="button"
+                    onClick={() => setActiveId(hs.id)}
+                    aria-label={`Inspect ${hs.product?.title}`}
+                    aria-pressed={isActive}
+                    style={{ top: `${hs.topPercent}%`, left: `${hs.leftPercent}%` }}
+                    className="group/pin absolute -translate-x-1/2 -translate-y-1/2 focus:outline-none"
                   >
-                    {hs.number}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+                    {isActive && (
+                      <span className="pointer-events-none absolute -inset-1.5 rounded-full border border-brand-terracotta/70 animate-ping [animation-duration:2.4s]" />
+                    )}
+                    <span
+                      className={`relative flex h-6 w-6 items-center justify-center rounded-full text-[9.5px] font-semibold tabular-nums shadow-md transition-all duration-200 sm:h-7 sm:w-7 sm:text-[10px] ${
+                        isActive
+                          ? 'scale-110 bg-brand-terracotta text-white ring-2 ring-white'
+                          : 'bg-white/95 text-brand-charcoal ring-1 ring-black/15 hover:scale-105 hover:bg-brand-charcoal hover:text-white'
+                      }`}
+                    >
+                      {hs.number}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
           <p className="mt-2.5 hidden text-[11px] text-ink-muted lg:block">
-            Select any numbered pin on the outfit — or pick a piece beside it — to inspect, buy, or enquire.
+            {layoutMode === 'collage'
+              ? 'Select any numbered piece on the left — or pick from the list beside it — to inspect, buy, or enquire.'
+              : 'Select any numbered pin on the outfit — or pick a piece beside it — to inspect, buy, or enquire.'}
           </p>
           <p className="mt-2.5 text-[11px] text-ink-muted lg:hidden">
-            Tap any numbered marker on the outfit — or pick any piece below — to inspect, buy, or enquire.
+            {layoutMode === 'collage'
+              ? 'Tap any numbered piece above — or pick any item below — to inspect, buy, or enquire.'
+              : 'Tap any numbered marker on the outfit — or pick any piece below — to inspect, buy, or enquire.'}
           </p>
         </ScrollReveal>
 
@@ -386,10 +338,10 @@ export function ShopTheLookSection() {
           </div>
 
           <Link
-            href="/shop?collection=featured"
+            href={shopTheLook.ctaHref}
             className="group inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-md bg-brand-charcoal px-6 text-[11px] font-semibold uppercase tracking-[0.16em] text-white transition-colors duration-200 hover:bg-brand-terracotta"
           >
-            Shop All Featured Pieces
+            {shopTheLook.ctaLabel}
             <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1" />
           </Link>
         </ScrollReveal>
@@ -485,10 +437,10 @@ export function ShopTheLookSection() {
           </div>
 
           <Link
-            href="/shop?collection=featured"
+            href={shopTheLook.ctaHref}
             className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-md bg-brand-charcoal px-6 text-[11px] font-semibold uppercase tracking-[0.16em] text-white transition-colors hover:bg-brand-terracotta"
           >
-            Shop All Featured Pieces
+            {shopTheLook.ctaLabel}
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </ScrollReveal>

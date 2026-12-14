@@ -17,6 +17,11 @@ export const metadata: Metadata = {
 export default async function HomePage() {
   const storefront = await getStorefrontBootstrap();
   const s = storefront.storeSettings;
+  const rawBoutiqueImg =
+    s.storefrontContent?.boutique.imageUrl || '/images/visit-pristine-boutique.jpg';
+  const boutiqueImageAbs = rawBoutiqueImg.startsWith('http')
+    ? rawBoutiqueImg
+    : `${siteUrl}${rawBoutiqueImg}`;
 
   const storeJsonLd = {
     '@context': 'https://schema.org',
@@ -34,7 +39,7 @@ export default async function HomePage() {
       addressRegion: 'Lagos',
       addressCountry: 'NG',
     },
-    image: `${siteUrl}/images/visit-pristine-boutique.jpg`,
+    image: boutiqueImageAbs,
   };
 
   return (

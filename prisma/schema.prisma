@@ -287,6 +287,7 @@ model StoreSettings {
   deliverySummaryShort      String   @map("delivery_summary_short")
   deliveryConditionsNote    String   @default("") @map("delivery_conditions_note")
   tickerText                String   @map("ticker_text")
+  storefrontContentJson     Json?    @map("storefront_content_json")
   updatedAt                 DateTime @updatedAt @map("updated_at") @db.Timestamptz()
 
   @@map("store_settings")

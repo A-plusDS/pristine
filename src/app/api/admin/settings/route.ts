@@ -3,8 +3,9 @@ import { revalidatePath } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireAdmin } from '@/lib/auth';
-import { mapPrismaDeliveryZone, revalidateStorefrontCache } from '@/lib/catalog-service';
+import { DEFAULT_STORE_SETTINGS, mapPrismaDeliveryZone, revalidateStorefrontCache } from '@/lib/catalog-service';
 import { prisma } from '@/lib/prisma';
+import { storefrontContentSchema } from '@/lib/storefront-content';
 import { slugifyBrandName } from '@/types/commerce';
 
 const storeSettingsSchema = z.object({
@@ -68,6 +69,10 @@ const patchSchema = z.discriminatedUnion('resource', [
     operatingHours: z.string().trim().min(2).max(255).optional(),
     pickupInstructions: z.string().trim().max(500).optional(),
     isActive: z.boolean().optional(),
+  }),
+  z.object({
+    resource: z.literal('storefront_content'),
+    storefrontContent: storefrontContentSchema,
   }),
 ]);
 
@@ -186,6 +191,37 @@ export async function PATCH(request: NextRequest) {
     }
 
     const input = parsed.data;
+    if (input.resource === 'storefront_content') {
+      let existing = await prisma.storeSettings.findFirst({ select: { id: true } });
+      if (!existing) {
+        existing = await prisma.storeSettings.create({
+          data: {
+            whatsappNumberRaw: DEFAULT_STORE_SETTINGS.whatsappNumberRaw,
+            whatsappDisplay: DEFAULT_STORE_SETTINGS.whatsappDisplay,
+            supportEmail: DEFAULT_STORE_SETTINGS.supportEmail,
+            instagramHandle: DEFAULT_STORE_SETTINGS.instagramHandle,
+            instagramUrl: DEFAULT_STORE_SETTINGS.instagramUrl,
+            storeAddress: DEFAULT_STORE_SETTINGS.storeAddress,
+            deliveryEstimateLagos: DEFAULT_STORE_SETTINGS.deliveryEstimateLagos,
+            deliveryEstimateNationwide: DEFAULT_STORE_SETTINGS.deliveryEstimateNationwide,
+            deliverySummaryShort: DEFAULT_STORE_SETTINGS.deliverySummaryShort,
+            deliveryConditionsNote: DEFAULT_STORE_SETTINGS.deliveryConditionsNote,
+            tickerText: DEFAULT_STORE_SETTINGS.tickerText,
+          },
+          select: { id: true },
+        });
+      }
+      const jsonPayload = JSON.stringify(input.storefrontContent);
+      await prisma.$executeRaw`
+        UPDATE store_settings
+        SET storefront_content_json = ${jsonPayload}::jsonb,
+            updated_at = NOW()
+        WHERE id = ${existing.id}::uuid
+      `;
+      revalidateAllStorefront();
+      return NextResponse.json({ ok: true, storefrontContent: input.storefrontContent });
+    }
+
     if (input.resource === 'zone') {
       const updated = await prisma.deliveryZone.update({
         where: { id: input.id },

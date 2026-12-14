@@ -61,6 +61,7 @@ export interface Collection {
   name: string;
   slug: CollectionSlug;
   description: string;
+  bannerUrl?: string;
   isFeatured: boolean;
 }
 
@@ -195,6 +196,50 @@ export interface PromoBannerConfig {
   isActive: boolean;
 }
 
+export interface HeroPanelConfig {
+  id: string;
+  imageUrl: string;
+  alt: string;
+}
+
+export interface ShopLookHotspotConfig {
+  id: string;
+  number: string;
+  productSlug: string;
+  slotLabel: string;
+  styleNote: string;
+  topPercent: number;
+  leftPercent: number;
+}
+
+export interface StorefrontContentConfig {
+  hero: {
+    headline: string;
+    subtext: string;
+    ctaLabel: string;
+    ctaHref: string;
+    panels: HeroPanelConfig[];
+  };
+  shopTheLook: {
+    isActive: boolean;
+    layoutMode?: 'collage' | 'flatlay';
+    eyebrow: string;
+    heading: string;
+    imageUrl: string;
+    imageAlt: string;
+    ctaLabel: string;
+    ctaHref: string;
+    items: ShopLookHotspotConfig[];
+  };
+  boutique: {
+    eyebrow: string;
+    headline: string;
+    description: string;
+    imageUrl: string;
+    imageAlt: string;
+  };
+}
+
 export interface OrderItem {
   productId: string;
   productTitle: string;
@@ -275,6 +320,7 @@ export interface StoreSettings {
   deliverySummaryShort: string;
   deliveryConditionsNote: string;
   tickerText: string;
+  storefrontContent?: StorefrontContentConfig;
 }
 
 export interface CustomerRecord {

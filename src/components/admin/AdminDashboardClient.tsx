@@ -25,6 +25,7 @@ import {
   Plus,
   Printer,
   ShoppingBag,
+  Sparkles,
   Trash2,
   Truck,
   Upload,
@@ -37,6 +38,7 @@ import { WhatsAppIcon } from '@/components/WhatsAppIcon';
 import { CategoriesManagerPanel } from '@/components/admin/CategoriesManagerPanel';
 import { ProductEditorModal } from '@/components/admin/ProductEditorModal';
 import { StoreSettingsPanel } from '@/components/admin/StoreSettingsPanel';
+import { StorefrontEditorPanel } from '@/components/admin/StorefrontEditorPanel';
 import {
   playOrderChime,
   primeOrderAlertAudio,
@@ -65,6 +67,7 @@ type AdminTab =
   | 'categories'
   | 'orders'
   | 'customers'
+  | 'storefront'
   | 'promotions'
   | 'settings';
 
@@ -468,6 +471,11 @@ export function AdminDashboardClient({
       hasNew: newOrderIds.length > 0,
     },
     { id: 'customers', label: 'Customers', icon: Users, badge: customers.length },
+    {
+      id: 'storefront',
+      label: 'Storefront Look & Hero',
+      icon: Sparkles,
+    },
     {
       id: 'promotions',
       label: 'Banners & Promos',
@@ -2065,7 +2073,7 @@ export function AdminDashboardClient({
                       className="mt-1 w-full rounded-sm border border-border-default bg-brand-porcelain p-3"
                     />
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
                       <label className="block font-semibold text-brand-charcoal">CTA Label</label>
                       <input
@@ -2077,18 +2085,62 @@ export function AdminDashboardClient({
                         className="mt-1 h-10 w-full rounded-sm border border-border-default bg-brand-porcelain px-3"
                       />
                     </div>
-                    <label className="flex cursor-pointer items-center gap-2 pt-5 font-semibold">
+                    <div>
+                      <label className="block font-semibold text-brand-charcoal">CTA Route</label>
                       <input
-                        type="checkbox"
-                        checked={bannerDraft.isActive}
+                        type="text"
+                        value={bannerDraft.ctaHref}
                         onChange={(e) =>
-                          setBannerDraft({ ...bannerDraft, isActive: e.target.checked })
+                          setBannerDraft({ ...bannerDraft, ctaHref: e.target.value })
                         }
-                        className="h-4 w-4 accent-brand-terracotta"
+                        className="mt-1 h-10 w-full rounded-sm border border-border-default bg-brand-porcelain px-3"
                       />
-                      Active
-                    </label>
+                    </div>
                   </div>
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="block font-semibold text-brand-charcoal">Banner Image URL</label>
+                      <label className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-brand-terracotta hover:underline">
+                        <Upload className="h-3 w-3" /> Upload Image
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp,image/avif"
+                          className="hidden"
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            e.currentTarget.value = '';
+                            if (!file) return;
+                            const res = await uploadAdminImage(file, 'products');
+                            if (res.ok && res.url) {
+                              setBannerDraft((prev) => ({ ...prev, imageUrl: res.url! }));
+                              showToast('Banner image uploaded', 'success');
+                            } else {
+                              showToast(res.error ?? 'Could not upload banner image.', 'warning');
+                            }
+                          }}
+                        />
+                      </label>
+                    </div>
+                    <input
+                      type="text"
+                      value={bannerDraft.imageUrl}
+                      onChange={(e) =>
+                        setBannerDraft({ ...bannerDraft, imageUrl: e.target.value })
+                      }
+                      className="mt-1 h-10 w-full rounded-sm border border-border-default bg-brand-porcelain px-3"
+                    />
+                  </div>
+                  <label className="flex cursor-pointer items-center gap-2 pt-1 font-semibold">
+                    <input
+                      type="checkbox"
+                      checked={bannerDraft.isActive}
+                      onChange={(e) =>
+                        setBannerDraft({ ...bannerDraft, isActive: e.target.checked })
+                      }
+                      className="h-4 w-4 accent-brand-terracotta"
+                    />
+                    Active
+                  </label>
 
                   <button
                     type="submit"
@@ -2193,6 +2245,19 @@ export function AdminDashboardClient({
                 </div>
               </div>
             </div>
+          )}
+          {activeTab === 'storefront' && (
+            <StorefrontEditorPanel
+              storeSettings={storeSettings}
+              adminProducts={adminProducts}
+              onEditProduct={(product) => {
+                setEditingProduct(product);
+                setEditorOpen(true);
+              }}
+              onUploadImage={(file) => uploadAdminImage(file, 'products')}
+              onReload={reloadAdmin}
+              showToast={showToast}
+            />
           )}
           {activeTab === 'settings' && (
             <StoreSettingsPanel

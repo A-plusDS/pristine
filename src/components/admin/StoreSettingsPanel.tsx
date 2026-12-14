@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { MapPin, Pencil, Plus, Trash2, Truck, X } from 'lucide-react';
 import { formatNaira } from '@/lib/pricing';
 import { DeliveryZone, StorePickupLocation, StoreSettings } from '@/types/commerce';
@@ -22,8 +22,18 @@ export function StoreSettingsPanel({
 }: StoreSettingsPanelProps) {
   const [settingsDraft, setSettingsDraft] = useState<StoreSettings>(storeSettings);
   const [savingSettings, setSavingSettings] = useState(false);
+  const isDirtyRef = useRef(false);
+  const lastSyncedJsonRef = useRef(JSON.stringify(storeSettings));
+
+  const updateSettingsField = <K extends keyof StoreSettings>(key: K, value: StoreSettings[K]) => {
+    isDirtyRef.current = true;
+    setSettingsDraft((prev) => ({ ...prev, [key]: value }));
+  };
 
   useEffect(() => {
+    const nextJson = JSON.stringify(storeSettings);
+    if (isDirtyRef.current || nextJson === lastSyncedJsonRef.current) return;
+    lastSyncedJsonRef.current = nextJson;
     setSettingsDraft(storeSettings);
   }, [storeSettings]);
 
@@ -219,6 +229,8 @@ export function StoreSettingsPanel({
         showToast(data.error ?? 'Could not save storefront settings.', 'warning');
         return;
       }
+      lastSyncedJsonRef.current = JSON.stringify(settingsDraft);
+      isDirtyRef.current = false;
       await onReload();
       showToast('Storefront contact & delivery settings saved', 'success');
     } finally {
@@ -405,7 +417,7 @@ export function StoreSettingsPanel({
               required
               value={settingsDraft.whatsappNumberRaw}
               onChange={(e) =>
-                setSettingsDraft({ ...settingsDraft, whatsappNumberRaw: e.target.value })
+                updateSettingsField('whatsappNumberRaw', e.target.value)
               }
               className="mt-1 h-9 w-full rounded-sm border border-border-default px-3 font-mono"
             />
@@ -419,7 +431,7 @@ export function StoreSettingsPanel({
               required
               value={settingsDraft.whatsappDisplay}
               onChange={(e) =>
-                setSettingsDraft({ ...settingsDraft, whatsappDisplay: e.target.value })
+                updateSettingsField('whatsappDisplay', e.target.value)
               }
               className="mt-1 h-9 w-full rounded-sm border border-border-default px-3"
             />
@@ -431,7 +443,7 @@ export function StoreSettingsPanel({
               required
               value={settingsDraft.supportEmail}
               onChange={(e) =>
-                setSettingsDraft({ ...settingsDraft, supportEmail: e.target.value })
+                updateSettingsField('supportEmail', e.target.value)
               }
               className="mt-1 h-9 w-full rounded-sm border border-border-default px-3"
             />
@@ -443,7 +455,7 @@ export function StoreSettingsPanel({
               required
               value={settingsDraft.instagramHandle}
               onChange={(e) =>
-                setSettingsDraft({ ...settingsDraft, instagramHandle: e.target.value })
+                updateSettingsField('instagramHandle', e.target.value)
               }
               className="mt-1 h-9 w-full rounded-sm border border-border-default px-3"
             />
@@ -455,7 +467,7 @@ export function StoreSettingsPanel({
               required
               value={settingsDraft.instagramUrl}
               onChange={(e) =>
-                setSettingsDraft({ ...settingsDraft, instagramUrl: e.target.value })
+                updateSettingsField('instagramUrl', e.target.value)
               }
               className="mt-1 h-9 w-full rounded-sm border border-border-default px-3"
             />
@@ -469,7 +481,7 @@ export function StoreSettingsPanel({
               required
               value={settingsDraft.storeAddress}
               onChange={(e) =>
-                setSettingsDraft({ ...settingsDraft, storeAddress: e.target.value })
+                updateSettingsField('storeAddress', e.target.value)
               }
               className="mt-1 h-9 w-full rounded-sm border border-border-default px-3"
             />
@@ -482,7 +494,7 @@ export function StoreSettingsPanel({
               type="text"
               required
               value={settingsDraft.tickerText}
-              onChange={(e) => setSettingsDraft({ ...settingsDraft, tickerText: e.target.value })}
+              onChange={(e) => updateSettingsField('tickerText', e.target.value)}
               className="mt-1 h-9 w-full rounded-sm border border-border-default px-3"
             />
           </div>
@@ -495,7 +507,7 @@ export function StoreSettingsPanel({
               required
               value={settingsDraft.deliveryEstimateLagos}
               onChange={(e) =>
-                setSettingsDraft({ ...settingsDraft, deliveryEstimateLagos: e.target.value })
+                updateSettingsField('deliveryEstimateLagos', e.target.value)
               }
               className="mt-1 h-9 w-full rounded-sm border border-border-default px-3"
             />
@@ -509,7 +521,7 @@ export function StoreSettingsPanel({
               required
               value={settingsDraft.deliveryEstimateNationwide}
               onChange={(e) =>
-                setSettingsDraft({ ...settingsDraft, deliveryEstimateNationwide: e.target.value })
+                updateSettingsField('deliveryEstimateNationwide', e.target.value)
               }
               className="mt-1 h-9 w-full rounded-sm border border-border-default px-3"
             />
@@ -523,7 +535,7 @@ export function StoreSettingsPanel({
               required
               value={settingsDraft.deliverySummaryShort}
               onChange={(e) =>
-                setSettingsDraft({ ...settingsDraft, deliverySummaryShort: e.target.value })
+                updateSettingsField('deliverySummaryShort', e.target.value)
               }
               className="mt-1 h-9 w-full rounded-sm border border-border-default px-3"
             />
@@ -536,7 +548,7 @@ export function StoreSettingsPanel({
               type="text"
               value={settingsDraft.deliveryConditionsNote}
               onChange={(e) =>
-                setSettingsDraft({ ...settingsDraft, deliveryConditionsNote: e.target.value })
+                updateSettingsField('deliveryConditionsNote', e.target.value)
               }
               placeholder="e.g. Any location outside Lekki costs more than ₦3,500."
               className="mt-1 h-9 w-full rounded-sm border border-border-default px-3"

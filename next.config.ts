@@ -1,5 +1,5 @@
 import type { NextConfig } from 'next';
-import { withSentryConfig } from '@sentry/nextjs';
+import { withSentryConfig } from '@sentry/nextjs/config';
 
 const isProd = process.env.NODE_ENV === 'production';
 
@@ -41,6 +41,7 @@ const noStoreHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
   poweredByHeader: false,
   images: {
     formats: ['image/avif', 'image/webp'],
@@ -83,6 +84,8 @@ const nextConfig: NextConfig = {
 export default process.env.NEXT_PUBLIC_SENTRY_DSN || process.env.SENTRY_DSN
   ? withSentryConfig(nextConfig, {
       silent: true,
-      disableLogger: true,
+      bundleSizeOptimizations: {
+        excludeDebugStatements: true,
+      },
     })
   : nextConfig;

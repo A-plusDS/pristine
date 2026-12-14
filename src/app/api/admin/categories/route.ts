@@ -43,6 +43,7 @@ const patchSchema = z.discriminatedUnion('target', [
     id: z.string().uuid(),
     name: z.string().trim().min(2).max(100).optional(),
     description: z.string().trim().max(500).optional(),
+    bannerUrl: safeOptionalMediaUrl,
     isFeatured: z.boolean().optional(),
   }),
 ]);
@@ -129,6 +130,7 @@ export async function PATCH(request: NextRequest) {
         data: {
           ...(input.name !== undefined ? { name: input.name } : {}),
           ...(input.description !== undefined ? { description: input.description } : {}),
+          ...(input.bannerUrl !== undefined ? { bannerUrl: input.bannerUrl || null } : {}),
           ...(input.isFeatured !== undefined ? { isFeatured: input.isFeatured } : {}),
         },
       });

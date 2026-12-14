@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { INITIAL_BRANDS, INITIAL_PRODUCTS } from '@/data/catalog';
 import { optimizeCloudinaryUrl } from '@/components/StoreImage';
+import { DEFAULT_STOREFRONT_CONTENT, getStudioBoardSlot, resolveStorefrontContent, storefrontContentSchema } from '@/lib/storefront-content';
 import { MAX_VIDEO_UPLOAD_BYTES, validateUploadFile, validateVideoUploadFile } from '@/lib/cloudinary';
 import { isSafeMediaUrl } from '@/lib/upload-validation';
 import { verifyPaystackSignature } from '@/lib/paystack';
@@ -342,5 +343,30 @@ describe('Security & performance URL helpers', () => {
     expect(optimizeCloudinaryUrl('/images/prod-shirt-cuban.jpg')).toBe(
       '/images/prod-shirt-cuban.jpg'
     );
+  });
+
+  it('validates and merges custom Shop the Complete Look & Hero storefront content safely', () => {
+    const partial = resolveStorefrontContent({
+      shopTheLook: {
+        ...DEFAULT_STOREFRONT_CONTENT.shopTheLook,
+        imageUrl: 'https://res.cloudinary.com/opfm2nfl/image/upload/v1/look.avif',
+      },
+    });
+    expect(partial.shopTheLook.imageUrl).toBe(
+      'https://res.cloudinary.com/opfm2nfl/image/upload/v1/look.avif'
+    );
+    expect(partial.shopTheLook.layoutMode).toBe('collage');
+    expect(partial.hero.headline).toBe(DEFAULT_STOREFRONT_CONTENT.hero.headline);
+    expect(getStudioBoardSlot(0, 7).widthPercent).toBeGreaterThan(25);
+    expect(getStudioBoardSlot(6, 7).topPercent).toBeGreaterThan(60);
+
+    const invalid = storefrontContentSchema.safeParse({
+      ...DEFAULT_STOREFRONT_CONTENT,
+      shopTheLook: {
+        ...DEFAULT_STOREFRONT_CONTENT.shopTheLook,
+        imageUrl: 'javascript:alert(1)',
+      },
+    });
+    expect(invalid.success).toBe(false);
   });
 });

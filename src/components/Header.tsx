@@ -3,10 +3,21 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ChevronDown, Heart, Menu, Search, ShoppingBag, User, X } from 'lucide-react';
+import {
+  ArrowRight,
+  ChevronDown,
+  Heart,
+  Instagram,
+  MapPin,
+  Search,
+  ShoppingBag,
+  User,
+  X,
+} from 'lucide-react';
 import { PROTOTYPE_CONFIG } from '@/data/catalog';
 import { useStore } from '@/store/useStore';
 import { BrandLogo } from './BrandLogo';
+import { WhatsAppIcon } from './WhatsAppIcon';
 
 const TICKER_TEXT = 'EST. DELIVERY: 24–48 HRS IN LAGOS · 48–72 HRS NATIONWIDE';
 
@@ -30,13 +41,31 @@ export function Header() {
   }, [pathname]);
 
   useEffect(() => {
-    if (!megaOpen) return;
+    if (!megaOpen && !mobileOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMegaOpen(false);
+      if (e.key === 'Escape') {
+        setMegaOpen(false);
+        setMobileOpen(false);
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [megaOpen]);
+  }, [megaOpen, mobileOpen]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [mobileOpen]);
+
+  const mobileWhatsappUrl = `https://wa.me/${
+    storeSettings.whatsappNumberRaw || PROTOTYPE_CONFIG.whatsappNumberRaw
+  }?text=${encodeURIComponent(
+    'Hello Pristine, please I need help with sizing or placing an order.'
+  )}`;
 
   const navLinkClass = (active: boolean) =>
     `relative py-1 text-[12px] font-medium uppercase tracking-[0.12em] transition-colors duration-200 ${
@@ -75,11 +104,28 @@ export function Header() {
           <div className="flex items-center justify-start">
             <button
               type="button"
-              onClick={() => setMobileOpen(true)}
-              aria-label="Open navigation menu"
-              className="flex h-10 w-10 items-center justify-center rounded-md text-brand-charcoal hover:text-brand-terracotta"
+              onClick={() => setMobileOpen((v) => !v)}
+              aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={mobileOpen}
+              className="group relative flex h-10 w-10 items-center justify-center rounded-full border border-border-subtle/90 bg-[#FAF8F5]/90 text-brand-charcoal shadow-[0_2px_10px_-4px_rgba(30,30,30,0.16)] backdrop-blur-md transition-all duration-300 hover:border-brand-terracotta/60 hover:bg-white hover:shadow-[0_4px_14px_-4px_rgba(192,86,33,0.22)] active:scale-95"
             >
-              <Menu className="h-5 w-5" strokeWidth={1.75} />
+              <span aria-hidden="true" className="relative flex h-3.5 w-[18px] flex-col justify-between">
+                <span
+                  className={`block h-[1.75px] w-full origin-center rounded-full bg-brand-charcoal transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:bg-brand-terracotta ${
+                    mobileOpen ? 'translate-y-[6.1px] rotate-45' : ''
+                  }`}
+                />
+                <span
+                  className={`block h-[1.75px] rounded-full bg-brand-terracotta transition-all duration-200 ease-out ${
+                    mobileOpen ? 'w-0 opacity-0' : 'w-[12px] opacity-100 group-hover:w-full'
+                  }`}
+                />
+                <span
+                  className={`block h-[1.75px] origin-center rounded-full bg-brand-charcoal transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:bg-brand-terracotta ${
+                    mobileOpen ? 'w-full -translate-y-[6.1px] -rotate-45' : 'w-[15px] group-hover:w-full'
+                  }`}
+                />
+              </span>
             </button>
           </div>
 
@@ -340,66 +386,236 @@ export function Header() {
         </div>
       </header>
 
-      {/* Clean, Simplified Mobile Hamburger Navigation Drawer */}
-      {mobileOpen && (
+      {/* Modern Frosted-Glass Mobile Navigation Drawer (Slow Bottom-Left Unfold) */}
+      <div
+        className={`fixed inset-0 z-50 transition-[visibility] duration-700 lg:hidden ${
+          mobileOpen ? 'visible pointer-events-auto' : 'invisible pointer-events-none'
+        }`}
+        role="dialog"
+        aria-modal="true"
+        aria-hidden={!mobileOpen}
+        aria-label="Mobile Navigation"
+      >
+        {/* Warm Smoked Glass Backdrop */}
         <div
-          className="fixed inset-0 z-50 lg:hidden"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Mobile Navigation"
+          onClick={() => setMobileOpen(false)}
+          className={`fixed inset-0 bg-[#140E0B]/50 backdrop-blur-[6px] transition-opacity duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            mobileOpen ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
+
+        {/* Glassmorphic Unfolding Menu Panel Anchored at Bottom-Left */}
+        <div
+          className={`fixed inset-y-0 left-0 flex w-[88%] max-w-[360px] origin-bottom-left flex-col overflow-hidden border-r border-white/60 bg-[#FDFBF7]/85 backdrop-blur-2xl backdrop-saturate-150 will-change-[transform,opacity] transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] [box-shadow:inset_-1px_0_0_rgba(255,255,255,0.65),18px_0_52px_-12px_rgba(20,14,10,0.42)] ${
+            mobileOpen
+              ? 'opacity-100 [transform:perspective(1400px)_translate3d(0,0,0)_scale(1)_rotateX(0deg)_rotateY(0deg)_rotateZ(0deg)]'
+              : 'opacity-0 [transform:perspective(1400px)_translate3d(-14%,18%,0)_scale(0.8)_rotateX(10deg)_rotateY(-16deg)_rotateZ(-3deg)]'
+          }`}
         >
-          <div className="fixed inset-0 bg-black/40" onClick={() => setMobileOpen(false)} />
-          <div className="animate-slide-in-left fixed inset-y-0 left-0 flex w-[82%] max-w-xs flex-col bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-border-subtle px-5 py-4">
+          {/* Ambient Warm Terracotta Depth Glow Behind Frost */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-20 -right-16 h-60 w-60 rounded-full bg-brand-terracotta/15 blur-3xl"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-12 -left-16 h-52 w-52 rounded-full bg-[#D9B99B]/20 blur-3xl"
+          />
+
+          {/* Top Bar */}
+          <div
+            style={{ transitionDelay: mobileOpen ? '120ms' : '0ms' }}
+            className={`relative z-10 flex items-center justify-between border-b border-brand-charcoal/10 bg-white/45 px-5 py-4 backdrop-blur-md transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+              mobileOpen ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'
+            }`}
+          >
+            <div>
               <BrandLogo variant="compact" />
+              <p className="mt-0.5 text-[9.5px] font-semibold uppercase tracking-[0.22em] text-brand-terracotta">
+                Lekki · Curated Menswear
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setMobileOpen(false)}
+              aria-label="Close navigation"
+              tabIndex={mobileOpen ? 0 : -1}
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-brand-charcoal/15 bg-white/75 text-brand-charcoal shadow-sm backdrop-blur-md transition-all duration-200 hover:border-brand-terracotta hover:bg-white hover:text-brand-terracotta active:scale-95"
+            >
+              <X className="h-4 w-4" strokeWidth={1.85} />
+            </button>
+          </div>
+
+          <div className="relative z-10 flex-1 overflow-y-auto px-4 py-4">
+            {/* Frosted Quick Search Trigger */}
+            <div
+              style={{ transitionDelay: mobileOpen ? '160ms' : '0ms' }}
+              className={`transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                mobileOpen ? 'translate-x-0 translate-y-0 opacity-100' : '-translate-x-2 translate-y-2 opacity-0'
+              }`}
+            >
               <button
                 type="button"
-                onClick={() => setMobileOpen(false)}
-                aria-label="Close navigation"
-                className="flex h-9 w-9 items-center justify-center rounded-md text-brand-charcoal hover:bg-surface-warm"
+                tabIndex={mobileOpen ? 0 : -1}
+                onClick={() => {
+                  setMobileOpen(false);
+                  setSearchOpen(true);
+                }}
+                className="flex h-10 w-full items-center gap-2.5 rounded-full border border-white/80 bg-white/70 px-3.5 text-left text-xs text-ink-secondary shadow-[0_2px_12px_-6px_rgba(30,30,30,0.18)] backdrop-blur-md transition-colors hover:border-brand-terracotta/50 hover:bg-white"
               >
-                <X className="h-5 w-5" strokeWidth={1.75} />
+                <Search className="h-3.5 w-3.5 shrink-0 text-brand-terracotta" strokeWidth={1.9} />
+                <span className="truncate">Search pieces, brands, sizes...</span>
               </button>
+
+              {/* Curated Collections Glass Pills */}
+              <div className="mt-4">
+                <p className="px-1 text-[9.5px] font-semibold uppercase tracking-[0.22em] text-ink-muted">
+                  Featured Edits
+                </p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {[
+                    { label: 'New Arrivals', href: '/shop?collection=new-arrivals' },
+                    { label: 'Best Sellers', href: '/shop?collection=best-sellers' },
+                    { label: 'Featured', href: '/shop?collection=featured' },
+                    { label: 'Sale', href: '/shop?collection=sale' },
+                  ].map((chip) => (
+                    <Link
+                      key={chip.href}
+                      href={chip.href}
+                      tabIndex={mobileOpen ? 0 : -1}
+                      onClick={() => setMobileOpen(false)}
+                      className="rounded-full border border-white/80 bg-white/65 px-3 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-brand-charcoal shadow-sm backdrop-blur-md transition-all hover:border-brand-terracotta/50 hover:bg-white hover:text-brand-terracotta"
+                    >
+                      {chip.label}
+                    </Link>
+                  ))}
+                </div>
+              </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto px-5 py-4">
-              <nav aria-label="Mobile menu" className="divide-y divide-border-subtle/70">
-                {[
-                  { label: 'Home', href: '/' },
-                  { label: 'Shop', href: '/shop' },
-                  { label: 'Categories', href: '/categories' },
-                  { label: 'Brands', href: '/brands' },
-                  { label: 'Contact', href: '/contact' },
-                  { label: 'Wishlist', href: '/wishlist' },
-                  { label: 'Order Lookup', href: '/account' },
-                ].map((link) => {
-                  const active =
-                    link.href === '/' ? pathname === '/' : pathname.startsWith(link.href);
-                  return (
-                    <Link
-                      key={link.href}
-                      href={link.href}
-                      onClick={() => setMobileOpen(false)}
-                      className={`block py-3.5 text-xs font-semibold uppercase tracking-[0.14em] transition-colors ${
+            {/* Primary Navigation Glass Cards */}
+            <nav aria-label="Mobile menu" className="mt-5 space-y-1.5">
+              {[
+                { num: '01', label: 'Home', href: '/' },
+                { num: '02', label: 'Shop All', href: '/shop' },
+                { num: '03', label: 'Categories', href: '/categories' },
+                { num: '04', label: 'Brands', href: '/brands' },
+                { num: '05', label: 'Contact & Visit', href: '/contact' },
+              ].map((link, idx) => {
+                const active =
+                  link.href === '/' ? pathname === '/' : pathname.startsWith(link.href);
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    tabIndex={mobileOpen ? 0 : -1}
+                    onClick={() => setMobileOpen(false)}
+                    style={{ transitionDelay: mobileOpen ? `${220 + idx * 75}ms` : '0ms' }}
+                    className={`group flex items-center justify-between rounded-lg border px-3.5 py-3 backdrop-blur-md transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                      mobileOpen
+                        ? 'translate-x-0 translate-y-0 scale-100 opacity-100'
+                        : '-translate-x-3 translate-y-2.5 scale-[0.97] opacity-0'
+                    } ${
+                      active
+                        ? 'border-brand-terracotta/45 bg-white/90 text-brand-terracotta shadow-[0_6px_18px_-8px_rgba(192,86,33,0.28)]'
+                        : 'border-white/70 bg-white/55 text-brand-charcoal hover:border-white hover:bg-white/85 hover:text-brand-terracotta'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <span
+                        className={`font-mono text-[10px] font-semibold tabular-nums ${
+                          active ? 'text-brand-terracotta' : 'text-ink-muted group-hover:text-brand-terracotta'
+                        }`}
+                      >
+                        {link.num}
+                      </span>
+                      <span className="font-display text-[13px] font-semibold uppercase tracking-[0.14em]">
+                        {link.label}
+                      </span>
+                    </div>
+                    <ArrowRight
+                      className={`h-3.5 w-3.5 transition-transform duration-200 ${
                         active
                           ? 'text-brand-terracotta'
-                          : 'text-brand-charcoal hover:text-brand-terracotta'
+                          : 'text-ink-muted group-hover:translate-x-0.5 group-hover:text-brand-terracotta'
                       }`}
-                    >
-                      {link.label}
-                    </Link>
-                  );
-                })}
-              </nav>
-            </div>
+                    />
+                  </Link>
+                );
+              })}
+            </nav>
 
-            <div className="border-t border-border-subtle px-5 py-4 text-[11px] text-ink-muted">
-              <p className="italic">{PROTOTYPE_CONFIG.tagline}</p>
-              <p className="mt-1">{storeSettings.storeAddress}</p>
+            {/* Secondary Utility Glass Tiles */}
+            <div
+              style={{ transitionDelay: mobileOpen ? '520ms' : '0ms' }}
+              className={`mt-4 grid grid-cols-2 gap-2 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                mobileOpen ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'
+              }`}
+            >
+              <Link
+                href="/wishlist"
+                tabIndex={mobileOpen ? 0 : -1}
+                onClick={() => setMobileOpen(false)}
+                className="flex items-center justify-between rounded-lg border border-white/75 bg-white/60 px-3 py-2.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-brand-charcoal backdrop-blur-md transition-colors hover:border-brand-terracotta/40 hover:bg-white/85"
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <Heart className="h-3.5 w-3.5 text-brand-terracotta" />
+                  Wishlist
+                </span>
+                <span className="rounded-full bg-brand-charcoal/10 px-1.5 py-0.5 text-[10px] tabular-nums">
+                  {wishlist.length}
+                </span>
+              </Link>
+
+              <Link
+                href="/account"
+                tabIndex={mobileOpen ? 0 : -1}
+                onClick={() => setMobileOpen(false)}
+                className="flex items-center gap-1.5 rounded-lg border border-white/75 bg-white/60 px-3 py-2.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-brand-charcoal backdrop-blur-md transition-colors hover:border-brand-terracotta/40 hover:bg-white/85"
+              >
+                <User className="h-3.5 w-3.5 text-brand-terracotta" />
+                Orders
+              </Link>
+            </div>
+          </div>
+
+          {/* Frosted Footer Card */}
+          <div
+            style={{ transitionDelay: mobileOpen ? '580ms' : '0ms' }}
+            className={`relative z-10 border-t border-brand-charcoal/10 bg-white/50 px-5 py-4 backdrop-blur-md transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+              mobileOpen ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'
+            }`}
+          >
+            <p className="text-[11px] italic text-ink-secondary">{PROTOTYPE_CONFIG.tagline}</p>
+            <div className="mt-1.5 flex items-start gap-1.5 text-[11px] text-brand-charcoal">
+              <MapPin className="mt-0.5 h-3 w-3 shrink-0 text-brand-terracotta" />
+              <span className="line-clamp-2">{storeSettings.storeAddress}</span>
+            </div>
+            <div className="mt-3 flex items-center gap-2">
+              <a
+                href={mobileWhatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                tabIndex={mobileOpen ? 0 : -1}
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-brand-charcoal px-3 py-2 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-white shadow-sm transition-colors hover:bg-brand-terracotta"
+              >
+                <WhatsAppIcon className="h-3.5 w-3.5" />
+                WhatsApp
+              </a>
+              <a
+                href={storeSettings.instagramUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                tabIndex={mobileOpen ? 0 : -1}
+                aria-label="Pristine Instagram"
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-brand-charcoal/15 bg-white/75 text-brand-charcoal transition-colors hover:border-brand-terracotta hover:text-brand-terracotta"
+              >
+                <Instagram className="h-3.5 w-3.5" />
+              </a>
             </div>
           </div>
         </div>
-      )}
+      </div>
     </>
   );
 }

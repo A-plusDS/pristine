@@ -39,7 +39,6 @@ export function ProductDetailClient({ slug }: { slug: string }) {
     pickupLocations,
     storeSettings,
     getPublicProductBySlug,
-    cartCount,
     wishlist,
     toggleWishlist,
     addToCart,
@@ -1083,30 +1082,17 @@ export function ProductDetailClient({ slug }: { slug: string }) {
       {/* Slim Sticky Mobile Bottom Conversion Bar */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border-subtle bg-white/95 px-3.5 pt-2.5 pb-[max(0.65rem,env(safe-area-inset-bottom))] shadow-[0_-8px_28px_-10px_rgba(20,14,10,0.16)] backdrop-blur-lg lg:hidden">
         <div className="mx-auto flex max-w-container items-center gap-2">
-          <a
-            href={whatsappEnquiryHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Chat on WhatsApp"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-border-default bg-white text-[#1E8E4A] transition-colors hover:border-[#25D366]"
-          >
-            <WhatsAppIcon className="h-5 w-5" />
-          </a>
-
           <button
             type="button"
-            onClick={() => setCartOpen(true)}
-            aria-label={`Open shopping bag (${cartCount} items)`}
-            className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-border-default bg-white text-brand-charcoal transition-colors hover:border-brand-charcoal"
+            onClick={() => toggleWishlist(product.id)}
+            aria-label={isWishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-border-default bg-white text-brand-charcoal transition-colors hover:border-brand-terracotta"
           >
-            <ShoppingBag className="h-[18px] w-[18px]" />
-            <span
-              className={`absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-semibold leading-none text-white tabular-nums ${
-                cartCount > 0 ? 'bg-brand-terracotta' : 'bg-brand-charcoal'
+            <Heart
+              className={`h-[18px] w-[18px] ${
+                isWishlisted ? 'fill-brand-terracotta text-brand-terracotta' : ''
               }`}
-            >
-              {cartCount}
-            </span>
+            />
           </button>
 
           {isPriceOnRequest ? (
@@ -1116,23 +1102,35 @@ export function ProductDetailClient({ slug }: { slug: string }) {
               rel="noopener noreferrer"
               className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-md bg-brand-terracotta px-4 text-xs font-semibold uppercase tracking-[0.12em] text-white transition-colors hover:bg-brand-burnt-orange"
             >
-              <MessageCircle className="h-4 w-4 shrink-0" />
+              <WhatsAppIcon className="h-4 w-4 shrink-0" />
               <span className="truncate">Enquire on WhatsApp</span>
             </a>
           ) : (
-            <button
-              type="button"
-              disabled={!selectedVariant || selectedVariant.stockQuantity === 0}
-              onClick={handleAddToBag}
-              className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-md bg-brand-terracotta px-4 text-xs font-semibold uppercase tracking-[0.1em] text-white transition-colors hover:bg-brand-burnt-orange disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <ShoppingBag className="h-4 w-4 shrink-0" />
-              <span className="truncate tabular-nums">
-                {!selectedVariant || selectedVariant.stockQuantity === 0
-                  ? 'Out of Stock'
-                  : `Add to Bag · ${formatNaira(effectivePrice)}`}
-              </span>
-            </button>
+            <>
+              <a
+                href={whatsappEnquiryHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Ask on WhatsApp"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-border-default bg-white text-[#1E8E4A] transition-colors hover:border-[#25D366]"
+              >
+                <WhatsAppIcon className="h-5 w-5" />
+              </a>
+
+              <button
+                type="button"
+                disabled={!selectedVariant || selectedVariant.stockQuantity === 0}
+                onClick={handleAddToBag}
+                className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-md bg-brand-terracotta px-4 text-xs font-semibold uppercase tracking-[0.1em] text-white transition-colors hover:bg-brand-burnt-orange disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <ShoppingBag className="h-4 w-4 shrink-0" />
+                <span className="truncate tabular-nums">
+                  {!selectedVariant || selectedVariant.stockQuantity === 0
+                    ? 'Out of Stock'
+                    : `Add to Bag · ${formatNaira(effectivePrice)}`}
+                </span>
+              </button>
+            </>
           )}
         </div>
       </div>

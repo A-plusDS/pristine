@@ -13,6 +13,7 @@ function ShopInner() {
       initialCollection={params.get('collection')}
       initialSubCategory={params.get('sub')}
       initialBrand={params.get('brand')}
+      initialQuery={params.get('q')}
     />
   );
 }

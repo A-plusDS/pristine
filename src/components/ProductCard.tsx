@@ -32,7 +32,7 @@ export function ProductCard({ product }: ProductCardProps) {
     e.stopPropagation();
     setHeartPop(true);
     toggleWishlist(product.id);
-    setTimeout(() => setHeartPop(false), 260);
+    setTimeout(() => setHeartPop(false), 480);
   };
 
   return (
@@ -44,8 +44,8 @@ export function ProductCard({ product }: ProductCardProps) {
               src={primaryImage.url}
               alt={primaryImage.alt}
               sizes="(max-width: 768px) 50vw, 25vw"
-              className={`object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.03] ${
-                secondaryImage ? 'transition-opacity duration-300 group-hover:opacity-0' : ''
+              className={`object-cover object-top transition-all duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.06] ${
+                secondaryImage ? 'group-hover:opacity-0' : ''
               }`}
             />
           )}
@@ -54,7 +54,7 @@ export function ProductCard({ product }: ProductCardProps) {
               src={secondaryImage.url}
               alt={secondaryImage.alt}
               sizes="(max-width: 768px) 50vw, 25vw"
-              className="object-cover object-top opacity-0 transition-all duration-700 ease-out group-hover:scale-[1.03] group-hover:opacity-100"
+              className="object-cover object-top opacity-0 transition-all duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.06] group-hover:opacity-100"
             />
           )}
         </Link>
@@ -85,7 +85,7 @@ export function ProductCard({ product }: ProductCardProps) {
           />
         </button>
 
-        <div className="absolute inset-x-0 bottom-0 hidden translate-y-full transition-transform duration-300 ease-out group-hover:translate-y-0 sm:block">
+        <div className="absolute inset-x-0 bottom-0 hidden translate-y-full transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-y-0 sm:block">
           {isPriceOnRequest ? (
             <a
               href={buildWhatsAppEnquiryUrl(product.title, product.slug)}

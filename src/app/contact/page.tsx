@@ -1,10 +1,11 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Clock, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
+import { ArrowUpRight, Clock, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
 import { PROTOTYPE_CONFIG } from '@/data/catalog';
 import { PristineInlineLoader } from '@/components/PristineLoader';
 import { ScrollReveal } from '@/components/ScrollReveal';
+import { buildGoogleMapsLocationUrl } from '@/lib/storefront-content';
 import { useStore } from '@/store/useStore';
 
 export default function ContactPage() {
@@ -17,6 +18,10 @@ export default function ContactPage() {
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
 
+  const pickupAddress = flagship?.streetAddress
+    ? `${flagship.streetAddress}, ${flagship.city ?? 'Lekki'}, ${flagship.state ?? 'Lagos'}`
+    : storeSettings.storeAddress;
+  const mapLocationUrl = buildGoogleMapsLocationUrl(pickupAddress);
   const waNum = storeSettings.whatsappNumberRaw || PROTOTYPE_CONFIG.whatsappNumberRaw;
   const whatsappUrl = `https://wa.me/${waNum}?text=${encodeURIComponent(
     'Hello Pristine, please I have a quick question about an order or store pickup.'
@@ -63,9 +68,16 @@ export default function ContactPage() {
       <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-12">
         <ScrollReveal direction="left" className="space-y-4 lg:col-span-5">
           <div className="rounded-md border border-border-subtle bg-white p-6 space-y-4 text-sm">
-            <div className="flex items-start gap-3">
-              <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-brand-terracotta" />
-              <div>
+            <a
+              href={mapLocationUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group flex items-start gap-3 rounded-md border border-border-subtle bg-surface-warm/50 p-3 transition-colors hover:border-brand-terracotta"
+            >
+              <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface-accent-subtle text-brand-terracotta transition-colors group-hover:bg-brand-terracotta group-hover:text-white">
+                <MapPin className="h-4 w-4" />
+              </span>
+              <div className="min-w-0 flex-1">
                 <p className="font-semibold text-brand-charcoal">
                   {flagship?.name ?? 'Pristine Fashion Closet — Lekki'}
                 </p>
@@ -73,8 +85,11 @@ export default function ContactPage() {
                   {flagship?.streetAddress ?? storeSettings.storeAddress},{' '}
                   {flagship?.state ?? 'Lagos'}
                 </p>
+                <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-brand-burnt-orange">
+                  View Pin on Google Maps <ArrowUpRight className="h-3 w-3" />
+                </span>
               </div>
-            </div>
+            </a>
             <div className="flex items-start gap-3">
               <Clock className="mt-0.5 h-5 w-5 shrink-0 text-brand-terracotta" />
               <div>

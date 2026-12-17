@@ -84,7 +84,7 @@ export function ShopTheLookSection() {
 
       <div className="mt-7 grid grid-cols-1 items-start gap-7 lg:mt-10 lg:grid-cols-12 lg:items-stretch lg:gap-10">
         {/* Left: Editorial Flat-Lay Studio Board (Auto-Matched) OR Single Flat-Lay Pin Map */}
-        <ScrollReveal direction="left" className="lg:col-span-6">
+        <ScrollReveal direction="left" durationMs={1250} className="lg:col-span-6">
           {layoutMode === 'collage' ? (
             <StudioLookBoard
               items={resolvedHotspots.map((hs) => ({
@@ -121,7 +121,7 @@ export function ShopTheLookSection() {
                       <span className="pointer-events-none absolute -inset-1.5 rounded-full border border-brand-terracotta/70 animate-ping [animation-duration:2.4s]" />
                     )}
                     <span
-                      className={`relative flex h-6 w-6 items-center justify-center rounded-full text-[9.5px] font-semibold tabular-nums shadow-md transition-all duration-200 sm:h-7 sm:w-7 sm:text-[10px] ${
+                      className={`relative flex h-6 w-6 items-center justify-center rounded-full text-[9.5px] font-semibold tabular-nums shadow-md transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] sm:h-7 sm:w-7 sm:text-[10px] ${
                         isActive
                           ? 'scale-110 bg-brand-terracotta text-white ring-2 ring-white'
                           : 'bg-white/95 text-brand-charcoal ring-1 ring-black/15 hover:scale-105 hover:bg-brand-charcoal hover:text-white'
@@ -149,7 +149,8 @@ export function ShopTheLookSection() {
         {/* Right (Desktop): Balanced Spotlight Card + Full Look Roster + Collection CTA */}
         <ScrollReveal
           direction="right"
-          delayMs={100}
+          delayMs={200}
+          durationMs={1250}
           className="hidden h-full flex-col justify-between gap-4 lg:col-span-6 lg:flex"
         >
           {/* Active Piece Spotlight Card */}
@@ -191,7 +192,7 @@ export function ShopTheLookSection() {
                     src={activeProduct.images[0].url}
                     alt={activeProduct.title}
                     sizes="88px"
-                    className="object-cover object-top transition-transform duration-500 hover:scale-105"
+                    className="object-cover object-top transition-transform duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-105"
                   />
                 )}
               </Link>

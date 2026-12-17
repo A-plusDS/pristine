@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, Check, ShoppingBag, X } from 'lucide-react';
+import { ArrowRight, Check, Search, ShoppingBag, X } from 'lucide-react';
 import { StoreImage } from '@/components/StoreImage';
 import { formatNaira, useStore } from '@/store/useStore';
 
@@ -42,7 +42,7 @@ export function QuickBuyDrawer() {
     setPanelVisible(false);
     const timer = window.setTimeout(() => {
       setRenderedProduct(null);
-    }, 320);
+    }, 640);
     return () => window.clearTimeout(timer);
   }, [activeProduct]);
 
@@ -50,14 +50,26 @@ export function QuickBuyDrawer() {
 
   const uniqueColors = useMemo(() => {
     if (!product) return [];
-    return Array.from(
-      new Map(product.variants.map((v) => [v.colorName, { name: v.colorName, hex: v.colorHex }])).values()
-    );
+    const grouped = new Map<string, { name: string; hex: string; totalStock: number }>();
+    for (const v of product.variants) {
+      const existing = grouped.get(v.colorName);
+      if (existing) {
+        existing.totalStock += v.stockQuantity;
+      } else {
+        grouped.set(v.colorName, {
+          name: v.colorName,
+          hex: v.colorHex,
+          totalStock: v.stockQuantity,
+        });
+      }
+    }
+    return Array.from(grouped.values());
   }, [product]);
 
   const [selectedColor, setSelectedColor] = useState<string>('');
   const [selectedVariantId, setSelectedVariantId] = useState<string>('');
   const [qty, setQty] = useState<number>(1);
+  const [variantQuery, setVariantQuery] = useState<string>('');
 
   useEffect(() => {
     if (!product) return;
@@ -68,6 +80,7 @@ export function QuickBuyDrawer() {
       product.variants[0];
     setSelectedVariantId(firstInStock?.id ?? '');
     setQty(1);
+    setVariantQuery('');
   }, [product]);
 
   if (!product || product.priceState.mode !== 'VISIBLE') return null;
@@ -106,7 +119,7 @@ export function QuickBuyDrawer() {
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex justify-end backdrop-blur-[2px] transition-colors duration-300 ease-out ${
+      className={`fixed inset-0 z-50 flex justify-end backdrop-blur-[2px] transition-colors duration-[620ms] ease-out ${
         panelVisible ? 'bg-brand-charcoal/45' : 'pointer-events-none bg-brand-charcoal/0'
       }`}
       role="dialog"
@@ -115,7 +128,7 @@ export function QuickBuyDrawer() {
       onClick={closeQuickBuy}
     >
       <div
-        className={`flex h-full w-full max-w-md flex-col bg-brand-porcelain shadow-2xl transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform ${
+        className={`flex h-full w-full max-w-md flex-col bg-brand-porcelain shadow-2xl transition-transform duration-[620ms] ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform ${
           panelVisible ? 'translate-x-0' : 'translate-x-full'
         }`}
         onClick={(e) => e.stopPropagation()}
@@ -179,6 +192,73 @@ export function QuickBuyDrawer() {
             </div>
           </div>
 
+          {(uniqueColors.length >= 4 || product.variants.length >= 8) && (
+            <div className="mt-4 rounded-sm border border-border-subtle bg-surface-warm/60 p-2">
+              <div className="relative flex items-center">
+                <Search className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-ink-muted" />
+                <input
+                  type="text"
+                  value={variantQuery}
+                  onChange={(e) => setVariantQuery(e.target.value)}
+                  placeholder="Find colour or size (e.g. Black, XL)..."
+                  aria-label="Search colour or size"
+                  className="h-8 w-full rounded-xs border border-border-default bg-white pl-8 pr-7 text-xs focus:border-brand-terracotta focus:outline-none"
+                />
+                {variantQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setVariantQuery('')}
+                    aria-label="Clear search"
+                    className="absolute right-2 text-ink-muted hover:text-brand-charcoal"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                )}
+              </div>
+              {variantQuery.trim() && (() => {
+                const tokens = variantQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
+                const matches = product.variants.filter((v) =>
+                  tokens.every((t) => `${v.colorName} ${v.size}`.toLowerCase().includes(t))
+                );
+                return (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {matches.length === 0 ? (
+                      <span className="text-[11px] text-ink-secondary">
+                        No matching colour/size found.
+                      </span>
+                    ) : (
+                      matches.slice(0, 10).map((m) => (
+                        <button
+                          key={m.id}
+                          type="button"
+                          disabled={m.stockQuantity === 0}
+                          onClick={() => {
+                            setSelectedColor(m.colorName);
+                            setSelectedVariantId(m.id);
+                            setQty(1);
+                          }}
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium ${
+                            m.stockQuantity === 0
+                              ? 'cursor-not-allowed border-border-subtle bg-white text-ink-muted line-through'
+                              : m.id === selectedVariant?.id
+                              ? 'border-brand-terracotta bg-brand-terracotta text-white'
+                              : 'border-border-default bg-white text-brand-charcoal hover:border-brand-terracotta'
+                          }`}
+                        >
+                          <span
+                            className="h-2.5 w-2.5 rounded-full border border-black/15"
+                            style={{ backgroundColor: m.colorHex }}
+                          />
+                          {m.colorName} · {m.size}
+                        </button>
+                      ))
+                    )}
+                  </div>
+                );
+              })()}
+            </div>
+          )}
+
           {uniqueColors.length > 0 && (
             <div className="mt-6">
               <div className="flex items-center justify-between text-xs">
@@ -190,6 +270,7 @@ export function QuickBuyDrawer() {
               <div className="mt-2.5 flex flex-wrap gap-2.5">
                 {uniqueColors.map((col) => {
                   const active = col.name === selectedColor;
+                  const soldOutAll = col.totalStock === 0;
                   return (
                     <button
                       key={col.name}
@@ -198,6 +279,8 @@ export function QuickBuyDrawer() {
                       className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-all ${
                         active
                           ? 'border-brand-terracotta bg-surface-accent-subtle text-brand-charcoal'
+                          : soldOutAll
+                          ? 'border-border-subtle bg-surface-warm/60 text-ink-muted'
                           : 'border-border-default bg-white text-ink-secondary hover:border-border-strong'
                       }`}
                     >
@@ -205,7 +288,9 @@ export function QuickBuyDrawer() {
                         className="h-3.5 w-3.5 rounded-full border border-border-strong"
                         style={{ backgroundColor: col.hex }}
                       />
-                      {col.name}
+                      <span className={soldOutAll && !active ? 'line-through' : ''}>
+                        {col.name}
+                      </span>
                     </button>
                   );
                 })}

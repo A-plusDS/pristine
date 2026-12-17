@@ -2,29 +2,46 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { MessageCircle, Search, X } from 'lucide-react';
+import { ArrowRight, MessageCircle, Search, X } from 'lucide-react';
 import { StoreImage } from '@/components/StoreImage';
 import { formatNaira, useStore } from '@/store/useStore';
+
+const MAX_MODAL_RESULTS = 16;
 
 export function SearchModal() {
   const { isSearchOpen, setSearchOpen, publicProducts, activeStorefrontBrands, categories } =
     useStore();
   const [query, setQuery] = useState('');
 
+  // Pre-build category lookup + flat lowercase search strings once per catalog update
+  const searchIndex = useMemo(() => {
+    const categoryNameBySlug = new Map(categories.map((c) => [c.slug, c.name]));
+    return publicProducts.map((p) => {
+      const cat = categoryNameBySlug.get(p.categorySlug) ?? '';
+      const variantsText = p.variants
+        .map((v) => `${v.colorName} ${v.size} ${v.sku}`)
+        .join(' ');
+      const tags = (p.tags ?? []).join(' ');
+      return {
+        product: p,
+        haystack: `${p.brandName} ${p.title} ${cat} ${p.subCategory} ${tags} ${p.description} ${variantsText}`.toLowerCase(),
+      };
+    });
+  }, [publicProducts, categories]);
+
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return publicProducts.slice(0, 6);
-    return publicProducts.filter((p) => {
-      const cat = categories.find((c) => c.slug === p.categorySlug)?.name ?? '';
-      const colors = p.variants.map((v) => v.colorName).join(' ');
-      const tags = (p.tags ?? []).join(' ');
-      const haystack =
-        `${p.brandName} ${p.title} ${cat} ${p.subCategory} ${tags} ${p.description} ${colors}`.toLowerCase();
-      return haystack.includes(q);
-    });
-  }, [query, publicProducts, categories]);
+    const tokens = q.split(/\s+/).filter(Boolean);
+    return searchIndex
+      .filter((entry) => tokens.every((tok) => entry.haystack.includes(tok)))
+      .map((entry) => entry.product);
+  }, [query, publicProducts, searchIndex]);
 
   if (!isSearchOpen) return null;
+
+  const trimmedQuery = query.trim();
+  const displayedResults = trimmedQuery ? results.slice(0, MAX_MODAL_RESULTS) : results;
 
   return (
     <div
@@ -36,6 +53,7 @@ export function SearchModal() {
     >
       <div
         className="animate-fade-up w-full max-w-2xl overflow-hidden rounded-lg border border-border-subtle bg-white shadow-lg"
+        style={{ animationDuration: '220ms' }}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-3 border-b border-border-subtle px-4 py-3.5 sm:px-5 sm:py-4">
@@ -45,7 +63,7 @@ export function SearchModal() {
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search products, brands or styles..."
+            placeholder="Search products, brands, colours or sizes..."
             className="w-full bg-transparent text-sm text-brand-charcoal placeholder:text-ink-muted focus:outline-none sm:text-base"
           />
           {query && (
@@ -75,7 +93,7 @@ export function SearchModal() {
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {activeStorefrontBrands.map((brand) => {
-                  const isActiveQuery = query.trim().toLowerCase() === brand.name.toLowerCase();
+                  const isActiveQuery = trimmedQuery.toLowerCase() === brand.name.toLowerCase();
                   return (
                     <button
                       key={brand.id}
@@ -95,22 +113,34 @@ export function SearchModal() {
             </div>
           )}
 
-          <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-muted">
-            {query.trim() ? `Matching Pieces (${results.length})` : 'Popular in Pristine'}
-          </p>
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-muted">
+              {trimmedQuery ? `Matching Pieces (${results.length})` : 'Popular in Pristine'}
+            </p>
+            {trimmedQuery && results.length > MAX_MODAL_RESULTS && (
+              <Link
+                href={`/shop?q=${encodeURIComponent(trimmedQuery)}`}
+                onClick={() => setSearchOpen(false)}
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-burnt-orange hover:underline"
+              >
+                View all {results.length} matches
+                <ArrowRight className="h-3 w-3" />
+              </Link>
+            )}
+          </div>
 
-          {results.length === 0 ? (
+          {displayedResults.length === 0 ? (
             <div className="py-10 text-center">
               <p className="text-sm font-medium text-brand-charcoal">
                 No products matched &ldquo;{query}&rdquo;.
               </p>
               <p className="mt-1 text-xs text-ink-secondary">
-                Try searching by brand (e.g. Casablanca, Dior, Lacoste) or item (shirt, trousers, sneakers).
+                Try searching by brand (e.g. Casablanca, Dior, Lacoste), colour (Black, Red), or item (shirt, trousers, sneakers).
               </p>
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3">
-              {results.map((product) => {
+              {displayedResults.map((product, idx) => {
                 const img = product.images[0]?.url;
                 return (
                   <Link
@@ -124,7 +154,8 @@ export function SearchModal() {
                         <StoreImage
                           src={img}
                           alt={product.title}
-                          sizes="56px"
+                          sizes="64px"
+                          loading={idx < 6 ? 'eager' : 'lazy'}
                           className="object-cover object-top"
                         />
                       )}

@@ -21,10 +21,12 @@ import { formatNaira } from '@/lib/pricing';
 import {
   DEFAULT_STOREFRONT_CONTENT,
   resolveStorefrontContent,
+  selectHeroProductPanels,
 } from '@/lib/storefront-content';
 import {
   AdminProduct,
   HeroPanelConfig,
+  HeroPanelFraming,
   ShopLookHotspotConfig,
   StorefrontContentConfig,
   StoreSettings,
@@ -261,14 +263,16 @@ export function StorefrontEditorPanel({
   };
 
   const handleAddHeroPanel = () => {
-    if (draft.hero.panels.length >= 6) {
-      showToast('Maximum of 6 hero campaign slides reached.', 'warning');
+    if (draft.hero.panels.length >= 8) {
+      showToast('Maximum of 8 hero campaign slides reached.', 'warning');
       return;
     }
+    const firstCatalogProduct = adminProducts.find((p) => p.images?.[0]?.url);
     const newPanel: HeroPanelConfig = {
       id: `panel-${Date.now()}`,
-      imageUrl: '/images/hero-chocolate-apparel.jpg',
-      alt: 'Pristine Fashion Closet featured menswear campaign',
+      imageUrl: firstCatalogProduct?.images[0]?.url ?? '/images/hero-chocolate-apparel.jpg',
+      alt: firstCatalogProduct?.title ?? 'Pristine Fashion Closet featured menswear campaign',
+      framing: 'auto',
     };
     updateDraft((prev) => ({
       ...prev,
@@ -277,6 +281,26 @@ export function StorefrontEditorPanel({
         panels: [...prev.hero.panels, newPanel],
       },
     }));
+  };
+
+  const handleCurateHeroFromProducts = () => {
+    const published = adminProducts.filter((p) => p.isPublished);
+    const curated = selectHeroProductPanels(
+      published.length > 0 ? published : adminProducts,
+      3
+    );
+    if (curated.length === 0) {
+      showToast('Upload product photos first before curating hero slides.', 'warning');
+      return;
+    }
+    updateDraft((prev) => ({
+      ...prev,
+      hero: {
+        ...prev.hero,
+        panels: curated.slice(0, 8),
+      },
+    }));
+    showToast(`Loaded ${curated.length} live product slides — click Save to publish`, 'success');
   };
 
   const handleRemoveHeroPanel = (panelId: string) => {
@@ -798,13 +822,22 @@ export function StorefrontEditorPanel({
                 Edit hero headline, subtitle, call-to-action button, and gliding campaign images.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={handleAddHeroPanel}
-              className="inline-flex h-8 items-center gap-1 rounded-sm border border-border-default px-2.5 font-semibold hover:border-brand-terracotta hover:text-brand-terracotta"
-            >
-              <Plus className="h-3.5 w-3.5" /> Add Slide
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleCurateHeroFromProducts}
+                className="inline-flex h-8 items-center gap-1 rounded-sm border border-brand-terracotta/40 bg-surface-accent-subtle/60 px-2.5 font-semibold text-brand-burnt-orange hover:border-brand-terracotta hover:bg-brand-terracotta hover:text-white"
+              >
+                Auto-Pick From Products
+              </button>
+              <button
+                type="button"
+                onClick={handleAddHeroPanel}
+                className="inline-flex h-8 items-center gap-1 rounded-sm border border-border-default px-2.5 font-semibold hover:border-brand-terracotta hover:text-brand-terracotta"
+              >
+                <Plus className="h-3.5 w-3.5" /> Add Slide
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -867,8 +900,30 @@ export function StorefrontEditorPanel({
           </div>
 
           <div className="space-y-3 border-t border-border-subtle pt-3">
+            <div className="rounded-sm border border-brand-terracotta/25 bg-surface-accent-subtle/50 p-3 text-[11px] leading-relaxed text-ink-secondary">
+              <p className="font-semibold text-brand-burnt-orange">
+                What Hero Images Work Best (Smart Auto-Fit Built In)
+              </p>
+              <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                <li>
+                  <strong>Best photos:</strong> Clean studio or street-style shots (portrait{' '}
+                  <code>3:4</code>/<code>4:5</code> or wide <code>16:9</code>, at least 1000px wide)
+                  with <strong>no text stamped on the photo</strong>.
+                </li>
+                <li>
+                  <strong>Adaptable ribbon:</strong> Portrait product shots automatically form
+                  vertical editorial columns; wide banners span horizontally.
+                </li>
+                <li>
+                  <strong>Have a tightly cropped item (sneaker, belt, cap)?</strong> Switch its{' '}
+                  <em>Framing</em> to <strong>Full Photo (No Crop)</strong> so nothing gets cut
+                  off.
+                </li>
+              </ul>
+            </div>
+
             <p className="font-semibold text-brand-charcoal">
-              Campaign Ribbon Slides ({draft.hero.panels.length}/6)
+              Campaign Ribbon Slides ({draft.hero.panels.length}/8)
             </p>
             {draft.hero.panels.map((panel, idx) => (
               <div
@@ -878,7 +933,7 @@ export function StorefrontEditorPanel({
                 <img
                   src={panel.imageUrl}
                   alt={panel.alt}
-                  className="h-20 w-32 shrink-0 rounded-xs border border-border-subtle object-cover"
+                  className="h-24 w-28 shrink-0 rounded-xs border border-border-subtle bg-[#1D110B] object-cover object-top"
                 />
                 <div className="min-w-0 flex-1 space-y-2">
                   <ImageUploadInput
@@ -892,6 +947,56 @@ export function StorefrontEditorPanel({
                     }
                     uploading={uploadingKey === `hero-${panel.id}`}
                   />
+
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <div>
+                      <label className="block text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
+                        Or Pick Live Product Photo
+                      </label>
+                      <select
+                        value=""
+                        onChange={(e) => {
+                          const prod = adminProducts.find((p) => p.id === e.target.value);
+                          const imgUrl = prod?.images[0]?.url;
+                          if (prod && imgUrl) {
+                            handleUpdateHeroPanel(panel.id, {
+                              imageUrl: imgUrl,
+                              alt: prod.title,
+                            });
+                          }
+                        }}
+                        className="mt-1 h-8 w-full rounded-sm border border-border-default bg-white px-2 text-[11px]"
+                      >
+                        <option value="">Choose a product photo...</option>
+                        {adminProducts
+                          .filter((p) => p.images[0]?.url)
+                          .map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.title}
+                            </option>
+                          ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
+                        Slide Framing
+                      </label>
+                      <select
+                        value={panel.framing ?? 'auto'}
+                        onChange={(e) =>
+                          handleUpdateHeroPanel(panel.id, {
+                            framing: e.target.value as HeroPanelFraming,
+                          })
+                        }
+                        className="mt-1 h-8 w-full rounded-sm border border-border-default bg-white px-2 text-[11px]"
+                      >
+                        <option value="auto">Auto (Smart Fit by Photo Ratio)</option>
+                        <option value="cover">Editorial Crop (Edge-to-Edge Fill)</option>
+                        <option value="contain">Full Photo (No Crop + Blurred Backdrop)</option>
+                      </select>
+                    </div>
+                  </div>
+
                   <div className="flex items-center gap-2">
                     <input
                       type="text"

@@ -58,7 +58,7 @@ export function EditorialCategories({
     const content = (
       <>
         <div
-          className={`relative aspect-[4/4.6] w-full overflow-hidden rounded-sm bg-[#F6F6F6] transition-all duration-300 sm:aspect-[4/5] ${
+          className={`relative aspect-[4/4.6] w-full overflow-hidden rounded-sm bg-[#F6F6F6] transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] sm:aspect-[4/5] ${
             isActive ? 'ring-2 ring-brand-terracotta ring-offset-2' : ''
           }`}
         >
@@ -66,12 +66,12 @@ export function EditorialCategories({
             src={cat.imageUrl}
             alt={cat.name}
             sizes="(max-width: 640px) 46vw, (max-width: 1024px) 28vw, 24vw"
-            className="object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+            className="object-cover object-top transition-transform duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.07]"
           />
         </div>
-        <div className="mt-2.5 flex items-center justify-between gap-2 border-b border-transparent pb-1 transition-colors duration-200 group-hover:border-border-subtle sm:mt-3.5 sm:pb-1.5">
+        <div className="mt-2.5 flex items-center justify-between gap-2 border-b border-transparent pb-1 transition-colors duration-300 group-hover:border-border-subtle sm:mt-3.5 sm:pb-1.5">
           <h3
-            className={`truncate text-[11px] font-semibold uppercase tracking-[0.11em] transition-colors duration-200 sm:text-xs sm:tracking-[0.13em] ${
+            className={`truncate text-[11px] font-semibold uppercase tracking-[0.11em] transition-colors duration-300 sm:text-xs sm:tracking-[0.13em] ${
               isActive
                 ? 'text-brand-terracotta'
                 : 'text-brand-charcoal group-hover:text-brand-terracotta'
@@ -81,7 +81,7 @@ export function EditorialCategories({
           </h3>
           <ArrowUpRight
             strokeWidth={1.6}
-            className={`h-3.5 w-3.5 shrink-0 transition-all duration-200 ${
+            className={`h-3.5 w-3.5 shrink-0 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
               isActive
                 ? 'translate-x-0.5 -translate-y-0.5 text-brand-terracotta'
                 : 'text-ink-muted group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-brand-terracotta'
@@ -150,7 +150,7 @@ export function EditorialCategories({
         </ScrollReveal>
       )}
 
-      <ScrollReveal delayMs={80}>
+      <ScrollReveal delayMs={180} durationMs={1200}>
         <div
           ref={trackRef}
           onScroll={syncScrollState}
@@ -162,7 +162,7 @@ export function EditorialCategories({
         <div className="mt-4">
           <div className="relative h-[1.5px] w-full overflow-hidden bg-border-subtle">
             <div
-              className="absolute top-0 left-0 h-full bg-brand-terracotta transition-all duration-200 ease-out"
+              className="absolute top-0 left-0 h-full bg-brand-terracotta transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
               style={{ width: `${Math.max(18, Math.round(scrollProgress * 82 + 18))}%` }}
             />
           </div>

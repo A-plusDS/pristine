@@ -16,7 +16,11 @@ import {
 import { releaseExpiredInventoryHolds } from '@/lib/inventory-holds';
 import { isUnpaidOnlineCheckout } from '@/lib/order-statuses';
 import { isDatabaseConfigured, prisma } from '@/lib/prisma';
-import { DEFAULT_STOREFRONT_CONTENT, resolveStorefrontContent } from '@/lib/storefront-content';
+import {
+  DEFAULT_STOREFRONT_CONTENT,
+  enrichDefaultHeroWithLiveProducts,
+  resolveStorefrontContent,
+} from '@/lib/storefront-content';
 import {
   AdminProduct,
   Brand,
@@ -394,6 +398,11 @@ async function queryStorefrontBootstrap(): Promise<StorefrontBootstrapData> {
     .filter((b) => b.isActive && usedBrandIds.has(b.id))
     .sort((a, b) => a.name.localeCompare(b.name));
 
+  const enrichedStorefrontContent = enrichDefaultHeroWithLiveProducts(
+    storefrontContent,
+    publicProducts
+  );
+
   return {
     mode: 'database',
     brands,
@@ -451,7 +460,7 @@ async function queryStorefrontBootstrap(): Promise<StorefrontBootstrapData> {
           }))
         : STORE_PICKUP_LOCATIONS,
     deliveryZones: dbZones.length > 0 ? dbZones.map(mapPrismaDeliveryZone) : DELIVERY_ZONES,
-    storeSettings: mapPrismaStoreSettings(dbSettings, storefrontContent),
+    storeSettings: mapPrismaStoreSettings(dbSettings, enrichedStorefrontContent),
   };
 }
 
@@ -570,6 +579,12 @@ export async function getAdminBootstrap(): Promise<AdminBootstrapData> {
     }
   }
 
+  const mappedAdminProducts = dbProducts.map(mapPrismaProduct);
+  const enrichedAdminStorefrontContent = enrichDefaultHeroWithLiveProducts(
+    storefrontContent,
+    mappedAdminProducts.filter((p) => p.isPublished)
+  );
+
   return {
     mode: 'database',
     brands: dbBrands.map(mapPrismaBrand),
@@ -598,7 +613,7 @@ export async function getAdminBootstrap(): Promise<AdminBootstrapData> {
             isFeatured: c.isFeatured,
           }))
         : COLLECTIONS,
-    adminProducts: dbProducts.map(mapPrismaProduct),
+    adminProducts: mappedAdminProducts,
     orders,
     customers: Array.from(custMap.values()),
     promoBanner: dbBanner
@@ -639,6 +654,6 @@ export async function getAdminBootstrap(): Promise<AdminBootstrapData> {
           }))
         : STORE_PICKUP_LOCATIONS,
     deliveryZones: dbZones.length > 0 ? dbZones.map(mapPrismaDeliveryZone) : DELIVERY_ZONES,
-    storeSettings: mapPrismaStoreSettings(dbSettings, storefrontContent),
+    storeSettings: mapPrismaStoreSettings(dbSettings, enrichedAdminStorefrontContent),
   };
 }

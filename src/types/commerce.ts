@@ -196,10 +196,13 @@ export interface PromoBannerConfig {
   isActive: boolean;
 }
 
+export type HeroPanelFraming = 'auto' | 'cover' | 'contain';
+
 export interface HeroPanelConfig {
   id: string;
   imageUrl: string;
   alt: string;
+  framing?: HeroPanelFraming;
 }
 
 export interface ShopLookHotspotConfig {

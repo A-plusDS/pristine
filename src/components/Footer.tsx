@@ -149,9 +149,19 @@ export function Footer() {
         </div>
 
         <ScrollReveal delayMs={120}>
-          <div className="mt-14 border-t border-white/10 pt-6 flex flex-col gap-2 text-[11px] text-white/45 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-14 flex flex-col gap-2 border-t border-white/10 pt-6 text-[11px] text-white/45 sm:flex-row sm:items-center sm:justify-between">
             <p>© {new Date().getFullYear()} Pristine Fashion Closet. Since 2017.</p>
-            <p>{PROTOTYPE_CONFIG.domain}</p>
+            <p>
+              Built by{' '}
+              <a
+                href="https://official-website-alpha-ruby.vercel.app/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-white/65 underline-offset-4 transition-colors duration-300 hover:text-brand-terracotta hover:underline"
+              >
+                A+ Digital Solutions
+              </a>
+            </p>
           </div>
         </ScrollReveal>
       </div>

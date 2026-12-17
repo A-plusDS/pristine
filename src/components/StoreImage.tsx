@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import Image, { ImageProps } from 'next/image';
+import Image, { ImageLoaderProps, ImageProps } from 'next/image';
 
 const CLOUDINARY_UPLOAD_SEGMENT = '/image/upload/';
 
@@ -16,6 +16,27 @@ export function optimizeCloudinaryUrl(src: string): string {
     return src;
   }
   return `${src.slice(0, idx + CLOUDINARY_UPLOAD_SEGMENT.length)}f_auto,q_auto/${after}`;
+}
+
+function isCloudinaryUploadUrl(src: string): boolean {
+  return (
+    src.startsWith('https://res.cloudinary.com/') &&
+    src.includes(CLOUDINARY_UPLOAD_SEGMENT)
+  );
+}
+
+/**
+ * Generates responsive width-matched Cloudinary CDN URLs directly so the browser
+ * bypasses the Next.js `/_next/image` server proxy and streams in a single edge hop.
+ */
+function cloudinaryLoader({ src, width }: ImageLoaderProps): string {
+  const idx = src.indexOf(CLOUDINARY_UPLOAD_SEGMENT);
+  if (idx === -1) return src;
+  const prefix = src.slice(0, idx + CLOUDINARY_UPLOAD_SEGMENT.length);
+  const after = src
+    .slice(idx + CLOUDINARY_UPLOAD_SEGMENT.length)
+    .replace(/^f_auto,q_auto\//, '');
+  return `${prefix}f_auto,q_auto,c_limit,w_${width}/${after}`;
 }
 
 function isConfiguredOptimizedHost(src: string): boolean {
@@ -39,12 +60,14 @@ type StoreImageProps = Omit<ImageProps, 'src'> & {
 
 /**
  * Optimized Next.js image wrapper for storefront visuals.
- * Serves AVIF/WebP + responsive srcsets for local and Cloudinary/Supabase URLs,
- * and falls back safely for any external pasted image domain.
+ * Streams Cloudinary images directly via responsive edge transforms (zero /_next/image proxy wait),
+ * serves AVIF/WebP + responsive srcsets for local and Supabase URLs,
+ * and falls back safely for external pasted image domains.
  */
 export function StoreImage({ src, alt, fill = true, sizes, ...rest }: StoreImageProps) {
   const safeSrc = optimizeCloudinaryUrl(src || '/images/prod-shirt-cuban.jpg');
-  const canOptimize = isConfiguredOptimizedHost(safeSrc);
+  const useCloudinaryCdn = isCloudinaryUploadUrl(safeSrc);
+  const canOptimize = useCloudinaryCdn || isConfiguredOptimizedHost(safeSrc);
 
   return (
     <Image
@@ -52,6 +75,7 @@ export function StoreImage({ src, alt, fill = true, sizes, ...rest }: StoreImage
       alt={alt}
       fill={fill}
       sizes={sizes ?? (fill ? '(max-width: 768px) 50vw, 25vw' : undefined)}
+      loader={useCloudinaryCdn ? cloudinaryLoader : undefined}
       unoptimized={!canOptimize}
       {...rest}
     />

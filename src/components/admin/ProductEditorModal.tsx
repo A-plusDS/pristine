@@ -1,9 +1,14 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Check, ChevronDown, Eye, EyeOff, Plus, Search, Trash2, Upload, X } from 'lucide-react';
+import { Check, ChevronDown, Eye, EyeOff, Plus, Search, Sparkles, Trash2, Upload, X } from 'lucide-react';
 import { PristineInlineLoader } from '@/components/PristineLoader';
 import { CATEGORIES, COLLECTIONS } from '@/data/catalog';
+import {
+  buildUniqueVariantSku,
+  FASHION_COLORS,
+  resolveColorHex,
+} from '@/lib/fashion-colors';
 import {
   AdminProduct,
   Brand,
@@ -28,19 +33,16 @@ const SUGGESTED_TAGS = [
   'Tailored',
 ];
 
-const COMMON_COLORS = [
-  'Terracotta',
-  'Burnt Terracotta',
-  'Charcoal',
-  'Porcelain',
-  'Espresso',
-  'Warm Stone',
-  'Sandstone',
-  'Black',
-  'White',
-  'Navy',
-  'Olive',
-  'Stone',
+const COMMON_COLORS = FASHION_COLORS.map((c) => c.name);
+
+const QUICK_SWATCH_COLORS = FASHION_COLORS.slice(0, 18);
+
+const SIZE_RUN_PRESETS: Array<{ id: string; label: string; sizes: string[] }> = [
+  { id: 'clothing', label: 'S – XL', sizes: ['S', 'M', 'L', 'XL'] },
+  { id: 'extended', label: 'XS – XXL', sizes: ['XS', 'S', 'M', 'L', 'XL', 'XXL'] },
+  { id: 'footwear', label: 'Footwear 40–45', sizes: ['40', '41', '42', '43', '44', '45'] },
+  { id: 'trousers', label: 'Waist 30–38', sizes: ['30', '32', '34', '36', '38'] },
+  { id: 'one-size', label: 'One Size', sizes: ['One Size'] },
 ];
 
 interface ProductEditorModalProps {
@@ -120,6 +122,22 @@ export function ProductEditorModal({
   const [uploadingVideo, setUploadingVideo] = useState(false);
   const [videoUploadError, setVideoUploadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  const initialCategoryObj = categoryList.find(
+    (c) => c.slug === (initialProduct?.categorySlug ?? categoryList[0]?.slug ?? 'sets-coords')
+  );
+  const [quickColorName, setQuickColorName] = useState('Black');
+  const [quickColorHex, setQuickColorHex] = useState('#181818');
+  const [quickColorSearch, setQuickColorSearch] = useState('');
+  const [quickSizesText, setQuickSizesText] = useState(
+    (initialCategoryObj?.sizeScale?.length
+      ? initialCategoryObj.sizeScale
+      : ['S', 'M', 'L', 'XL']
+    ).join(', ')
+  );
+  const [quickStock, setQuickStock] = useState(5);
+  const [quickFeedback, setQuickFeedback] = useState<string | null>(null);
+  const [activeRowColorMenu, setActiveRowColorMenu] = useState<number | null>(null);
 
   const [variants, setVariants] = useState<ProductVariant[]>(
     initialProduct?.variants ?? [
@@ -278,13 +296,29 @@ export function ProductEditorModal({
   };
 
   const toggleCollection = (slug: CollectionSlug) => {
-    setCollections((prev) =>
-      prev.includes(slug) ? prev.filter((c) => c !== slug) : [...prev, slug]
-    );
+    setCollections((prev) => {
+      const adding = !prev.includes(slug);
+      if (adding && slug === 'new-arrivals') {
+        setTags((t) => (t.includes('New Arrival') ? t : [...t, 'New Arrival']));
+      }
+      if (adding && slug === 'best-sellers') {
+        setTags((t) => (t.includes('Bestseller') ? t : [...t, 'Bestseller']));
+      }
+      return adding ? [...prev, slug] : prev.filter((c) => c !== slug);
+    });
   };
 
   const toggleTag = (tag: string) => {
-    setTags((prev) => (prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]));
+    setTags((prev) => {
+      const adding = !prev.includes(tag);
+      if (adding && tag === 'New Arrival') {
+        setCollections((c) => (c.includes('new-arrivals') ? c : [...c, 'new-arrivals']));
+      }
+      if (adding && tag === 'Bestseller') {
+        setCollections((c) => (c.includes('best-sellers') ? c : [...c, 'best-sellers']));
+      }
+      return adding ? [...prev, tag] : prev.filter((t) => t !== tag);
+    });
   };
 
   const handleAddCustomTag = () => {
@@ -297,23 +331,107 @@ export function ProductEditorModal({
   };
 
   const addVariantRow = () => {
-    setVariants((prev) => [
-      ...prev,
-      {
-        id: `v-${Date.now()}-${prev.length}`,
-        sku: `PRF-SKU-${Math.floor(100 + Math.random() * 900)}`,
-        size: selectedCategoryObj?.sizeScale[0] ?? 'L',
-        colorName: 'Charcoal',
-        colorHex: '#1E1E1E',
-        stockQuantity: 5,
+    setVariants((prev) => {
+      const existingSkus = new Set(prev.map((v) => v.sku.toUpperCase()));
+      const defaultSize = selectedCategoryObj?.sizeScale[0] ?? 'L';
+      const sku = buildUniqueVariantSku(
+        title.trim() || subCategory.trim() || 'Pristine',
+        'Charcoal',
+        defaultSize,
+        existingSkus
+      );
+      return [
+        ...prev,
+        {
+          id: `v-${Date.now()}-${prev.length}`,
+          sku,
+          size: defaultSize,
+          colorName: 'Charcoal',
+          colorHex: '#2F3134',
+          stockQuantity: 5,
+          lowStockThreshold: 3,
+          isActive: true,
+        },
+      ];
+    });
+  };
+
+  const handleQuickColorSelect = (name: string, explicitHex?: string) => {
+    setQuickColorName(name);
+    setQuickColorHex(explicitHex ?? resolveColorHex(name, quickColorHex));
+    setQuickFeedback(null);
+  };
+
+  const handleGenerateSizeRun = () => {
+    const cleanColor = quickColorName.trim() || 'Assorted';
+    const resolvedHex = resolveColorHex(cleanColor, quickColorHex);
+    const parsedSizes = Array.from(
+      new Set(
+        quickSizesText
+          .split(/[,;]+/)
+          .map((s) => s.trim())
+          .filter(Boolean)
+      )
+    );
+    if (parsedSizes.length === 0) {
+      setQuickFeedback('Enter at least one size (e.g. S, M, L, XL or 40, 41, 42).');
+      return;
+    }
+
+    const existingSkus = new Set(variants.map((v) => v.sku.toUpperCase()));
+    const existingPairs = new Set(
+      variants.map(
+        (v) => `${v.colorName.trim().toLowerCase()}::${v.size.trim().toLowerCase()}`
+      )
+    );
+
+    const created: ProductVariant[] = [];
+    for (let i = 0; i < parsedSizes.length; i += 1) {
+      const sz = parsedSizes[i];
+      const pairKey = `${cleanColor.toLowerCase()}::${sz.toLowerCase()}`;
+      if (existingPairs.has(pairKey)) continue;
+      const sku = buildUniqueVariantSku(
+        title.trim() || subCategory.trim() || 'Pristine',
+        cleanColor,
+        sz,
+        existingSkus
+      );
+      existingSkus.add(sku.toUpperCase());
+      existingPairs.add(pairKey);
+      created.push({
+        id: `v-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 5)}`,
+        sku,
+        size: sz,
+        colorName: cleanColor,
+        colorHex: resolvedHex,
+        stockQuantity: Math.max(0, Number(quickStock) || 0),
         lowStockThreshold: 3,
         isActive: true,
-      },
-    ]);
+      });
+    }
+
+    if (created.length === 0) {
+      setQuickFeedback(`All selected sizes for ${cleanColor} already exist below.`);
+      return;
+    }
+
+    setVariants((prev) => [...prev, ...created]);
+    setQuickFeedback(
+      `Added ${created.length} ${created.length === 1 ? 'variant' : 'variants'} for ${cleanColor} (${created.map((c) => c.size).join(', ')}).`
+    );
   };
 
   const updateVariantField = (idx: number, patch: Partial<ProductVariant>) => {
-    setVariants((prev) => prev.map((v, i) => (i === idx ? { ...v, ...patch } : v)));
+    setVariants((prev) =>
+      prev.map((v, i) => {
+        if (i !== idx) return v;
+        if (patch.colorName !== undefined && patch.colorHex === undefined) {
+          const autoHex = resolveColorHex(patch.colorName, v.colorHex);
+          return { ...v, ...patch, colorHex: autoHex };
+        }
+        return { ...v, ...patch };
+      })
+    );
   };
 
   const removeVariantRow = (idx: number) => {
@@ -529,6 +647,7 @@ export function ProductEditorModal({
                   setCategorySlug(next);
                   const cat = categoryList.find((c) => c.slug === next);
                   if (cat?.subCategories[0]) setSubCategory(cat.subCategories[0]);
+                  if (cat?.sizeScale?.length) setQuickSizesText(cat.sizeScale.join(', '));
                 }}
                 className="mt-1.5 h-10 w-full rounded-sm border border-border-default bg-white px-3 text-sm focus:border-brand-terracotta focus:outline-none"
               >
@@ -665,6 +784,7 @@ export function ProductEditorModal({
                       />
                       <input
                         type="text"
+                        list="pristine-color-suggestions"
                         value={img.colorName ?? ''}
                         onChange={(e) =>
                           setImages((prev) =>
@@ -723,9 +843,10 @@ export function ProductEditorModal({
 
           <div className="rounded-md border border-border-subtle bg-white p-4">
             <label className="block text-xs font-semibold text-brand-charcoal">
-              Product Tags{' '}
+              Style &amp; Search Tags{' '}
               <span className="font-normal text-ink-muted">
-                (Optional — separate from Brand, e.g. Casual, Formal, Summer)
+                (Optional descriptors e.g. Casual, Formal, Summer · selecting New Arrival or
+                Bestseller also enables its matching Storefront Collection below)
               </span>
             </label>
             <div className="mt-2.5 flex flex-wrap gap-1.5">
@@ -848,7 +969,12 @@ export function ProductEditorModal({
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <span className="block text-xs font-semibold text-brand-charcoal">Collections</span>
+              <span className="block text-xs font-semibold text-brand-charcoal">
+                Storefront Placement (Collections)
+              </span>
+              <p className="mt-0.5 text-[11px] text-ink-muted">
+                Controls Home New Arrivals, Menu links &amp; Shop Collection filters.
+              </p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {collectionList.map((col) => {
                   const active = collections.includes(col.slug);
@@ -1019,15 +1145,15 @@ export function ProductEditorModal({
             </div>
           </div>
 
-          <div>
+          <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-brand-charcoal">
                   Size × Colour Variants, Price Override &amp; Stock
                 </h3>
                 <p className="text-[11px] text-ink-muted">
-                  Type any custom size or colour name, pick its swatch hex, and optionally override
-                  variant price.
+                  Use the 1-click size run builder below to add multiple sizes at once, or pick any
+                  named colour swatch — hex shades match automatically.
                 </p>
               </div>
               <button
@@ -1035,8 +1161,160 @@ export function ProductEditorModal({
                 onClick={addVariantRow}
                 className="inline-flex items-center gap-1 rounded-xs bg-brand-charcoal px-2.5 py-1 text-[11px] font-semibold text-brand-porcelain hover:bg-brand-terracotta"
               >
-                <Plus className="h-3 w-3" /> Add Variant
+                <Plus className="h-3 w-3" /> Add Single Row
               </button>
+            </div>
+
+            {/* 1-Click Quick Size Run Builder */}
+            <div className="rounded-md border border-brand-terracotta/25 bg-surface-accent-subtle/45 p-3.5 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="inline-flex items-center gap-1.5 font-semibold text-brand-burnt-orange">
+                  <Sparkles className="h-3.5 w-3.5" /> Quick Add Size Run (For a Colour)
+                </p>
+                <span className="text-[10px] text-ink-muted">
+                  Unique SKUs generate automatically
+                </span>
+              </div>
+
+              <div className="mt-3 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold text-brand-charcoal">
+                    1. Pick or type a Colour:
+                  </span>
+                  <div className="relative flex items-center">
+                    <Search className="pointer-events-none absolute left-2 h-3 w-3 text-ink-muted" />
+                    <input
+                      type="text"
+                      value={quickColorSearch}
+                      onChange={(e) => setQuickColorSearch(e.target.value)}
+                      placeholder="Filter swatches..."
+                      className="h-7 w-40 rounded-xs border border-border-default bg-white pl-6 pr-2 text-[11px]"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex max-h-24 flex-wrap gap-1.5 overflow-y-auto py-0.5">
+                  {(quickColorSearch.trim()
+                    ? FASHION_COLORS.filter((c) =>
+                        `${c.name} ${c.keywords?.join(' ') ?? ''}`
+                          .toLowerCase()
+                          .includes(quickColorSearch.trim().toLowerCase())
+                      )
+                    : QUICK_SWATCH_COLORS
+                  ).map((col) => {
+                    const selected =
+                      quickColorName.trim().toLowerCase() === col.name.toLowerCase();
+                    return (
+                      <button
+                        key={col.name}
+                        type="button"
+                        onClick={() => handleQuickColorSelect(col.name, col.hex)}
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                          selected
+                            ? 'border-brand-terracotta bg-white text-brand-charcoal ring-1 ring-brand-terracotta'
+                            : 'border-border-subtle bg-white text-ink-secondary hover:border-brand-charcoal'
+                        }`}
+                      >
+                        <span
+                          className="h-3 w-3 rounded-full border border-black/15"
+                          style={{ backgroundColor: col.hex }}
+                        />
+                        {col.name}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
+                  <div className="sm:col-span-4">
+                    <label className="block text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
+                      Selected Colour
+                    </label>
+                    <div className="mt-1 flex items-center gap-1.5">
+                      <label
+                        title="Optional: fine-tune shade"
+                        className="relative flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-xs border border-border-default bg-white"
+                      >
+                        <span
+                          className="h-5 w-5 rounded-full border border-black/15"
+                          style={{ backgroundColor: quickColorHex }}
+                        />
+                        <input
+                          type="color"
+                          value={quickColorHex}
+                          onChange={(e) => setQuickColorHex(e.target.value)}
+                          className="sr-only"
+                        />
+                      </label>
+                      <input
+                        type="text"
+                        list="pristine-color-suggestions"
+                        value={quickColorName}
+                        onChange={(e) => handleQuickColorSelect(e.target.value)}
+                        placeholder="e.g. Black, Navy"
+                        className="h-8 min-w-0 flex-1 rounded-xs border border-border-default bg-white px-2 text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="sm:col-span-5">
+                    <div className="flex flex-wrap items-center justify-between gap-1">
+                      <label className="block text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
+                        2. Sizes (Comma-separated or Preset)
+                      </label>
+                    </div>
+                    <input
+                      type="text"
+                      value={quickSizesText}
+                      onChange={(e) => setQuickSizesText(e.target.value)}
+                      placeholder="S, M, L, XL or 40, 41, 42"
+                      className="mt-1 h-8 w-full rounded-xs border border-border-default bg-white px-2 text-xs"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-3 flex items-end gap-2">
+                    <div className="w-16 shrink-0">
+                      <label className="block text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
+                        Stock
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        value={quickStock}
+                        onChange={(e) => setQuickStock(Math.max(0, Number(e.target.value)))}
+                        className="mt-1 h-8 w-full rounded-xs border border-border-default bg-white px-2 text-xs tabular-nums"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleGenerateSizeRun}
+                      className="inline-flex h-8 flex-1 items-center justify-center gap-1 rounded-xs bg-brand-terracotta px-2.5 text-[11px] font-semibold text-white hover:bg-brand-burnt-orange"
+                    >
+                      <Plus className="h-3.5 w-3.5" /> Add Sizes
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                  <span className="text-[10px] font-semibold text-ink-muted">Presets:</span>
+                  {SIZE_RUN_PRESETS.map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => setQuickSizesText(preset.sizes.join(', '))}
+                      className="rounded-xs border border-border-default bg-white px-2 py-0.5 text-[10px] font-medium text-brand-charcoal hover:border-brand-terracotta hover:text-brand-terracotta"
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+
+                {quickFeedback && (
+                  <p className="text-[11px] font-medium text-brand-burnt-orange">
+                    {quickFeedback}
+                  </p>
+                )}
+              </div>
             </div>
 
             <datalist id="pristine-size-suggestions">
@@ -1066,74 +1344,132 @@ export function ProductEditorModal({
               {variants.map((v, idx) => (
                 <div
                   key={v.id}
-                  className="grid grid-cols-12 items-center gap-2 rounded-sm border border-border-subtle bg-white p-2.5 text-xs"
+                  className="rounded-sm border border-border-subtle bg-white p-2.5 text-xs"
                 >
-                  <input
-                    type="text"
-                    value={v.sku}
-                    onChange={(e) => updateVariantField(idx, { sku: e.target.value })}
-                    placeholder="SKU"
-                    title="SKU"
-                    className="col-span-6 sm:col-span-3 h-8 rounded-xs border border-border-default px-2 font-mono text-[11px]"
-                  />
-                  <input
-                    type="text"
-                    list="pristine-size-suggestions"
-                    value={v.size}
-                    onChange={(e) => updateVariantField(idx, { size: e.target.value })}
-                    placeholder="Size"
-                    title="Size (custom or preset)"
-                    className="col-span-6 sm:col-span-2 h-8 rounded-xs border border-border-default px-2"
-                  />
-                  <input
-                    type="text"
-                    list="pristine-color-suggestions"
-                    value={v.colorName}
-                    onChange={(e) => updateVariantField(idx, { colorName: e.target.value })}
-                    placeholder="Colour"
-                    title="Colour name"
-                    className="col-span-5 sm:col-span-2 h-8 rounded-xs border border-border-default px-2"
-                  />
-                  <input
-                    type="color"
-                    value={v.colorHex}
-                    onChange={(e) => updateVariantField(idx, { colorHex: e.target.value })}
-                    title="Colour swatch hex"
-                    className="col-span-2 sm:col-span-1 h-8 w-full cursor-pointer rounded-xs border border-border-default"
-                  />
-                  <input
-                    type="number"
-                    min={0}
-                    value={v.stockQuantity}
-                    onChange={(e) =>
-                      updateVariantField(idx, { stockQuantity: Math.max(0, Number(e.target.value)) })
-                    }
-                    placeholder="Stock"
-                    title="Stock Quantity"
-                    className="col-span-5 sm:col-span-1 h-8 rounded-xs border border-border-default px-2 tabular-nums"
-                  />
-                  <input
-                    type="number"
-                    min={0}
-                    value={v.priceOverride ?? ''}
-                    onChange={(e) =>
-                      updateVariantField(idx, {
-                        priceOverride: e.target.value ? Number(e.target.value) : undefined,
-                      })
-                    }
-                    placeholder="₦ Override"
-                    title="Optional variant price override (₦)"
-                    className="col-span-10 sm:col-span-2 h-8 rounded-xs border border-border-default px-2 text-[11px] tabular-nums"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => removeVariantRow(idx)}
-                    disabled={variants.length <= 1}
-                    aria-label="Remove variant"
-                    className="col-span-2 sm:col-span-1 flex justify-center text-ink-muted hover:text-status-error disabled:opacity-30"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+                  <div className="grid grid-cols-12 items-center gap-2">
+                    <input
+                      type="text"
+                      value={v.sku}
+                      onChange={(e) => updateVariantField(idx, { sku: e.target.value })}
+                      placeholder="SKU"
+                      title="SKU"
+                      className="col-span-6 sm:col-span-3 h-8 rounded-xs border border-border-default px-2 font-mono text-[11px]"
+                    />
+                    <input
+                      type="text"
+                      list="pristine-size-suggestions"
+                      value={v.size}
+                      onChange={(e) => updateVariantField(idx, { size: e.target.value })}
+                      placeholder="Size"
+                      title="Size (custom or preset)"
+                      className="col-span-6 sm:col-span-2 h-8 rounded-xs border border-border-default px-2"
+                    />
+                    <input
+                      type="text"
+                      list="pristine-color-suggestions"
+                      value={v.colorName}
+                      onChange={(e) => updateVariantField(idx, { colorName: e.target.value })}
+                      placeholder="Colour"
+                      title="Colour name (auto-matches swatch)"
+                      className="col-span-5 sm:col-span-2 h-8 rounded-xs border border-border-default px-2"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setActiveRowColorMenu((cur) => (cur === idx ? null : idx))
+                      }
+                      title="Pick colour from swatches"
+                      className="col-span-2 sm:col-span-1 flex h-8 w-full items-center justify-center gap-1 rounded-xs border border-border-default bg-surface-warm/40 hover:border-brand-terracotta"
+                    >
+                      <span
+                        className="h-4 w-4 rounded-full border border-black/15"
+                        style={{ backgroundColor: v.colorHex }}
+                      />
+                      <ChevronDown className="h-3 w-3 text-ink-muted" />
+                    </button>
+                    <input
+                      type="number"
+                      min={0}
+                      value={v.stockQuantity}
+                      onChange={(e) =>
+                        updateVariantField(idx, {
+                          stockQuantity: Math.max(0, Number(e.target.value)),
+                        })
+                      }
+                      placeholder="Stock"
+                      title="Stock Quantity"
+                      className="col-span-5 sm:col-span-1 h-8 rounded-xs border border-border-default px-2 tabular-nums"
+                    />
+                    <input
+                      type="number"
+                      min={0}
+                      value={v.priceOverride ?? ''}
+                      onChange={(e) =>
+                        updateVariantField(idx, {
+                          priceOverride: e.target.value ? Number(e.target.value) : undefined,
+                        })
+                      }
+                      placeholder="₦ Override"
+                      title="Optional variant price override (₦)"
+                      className="col-span-10 sm:col-span-2 h-8 rounded-xs border border-border-default px-2 text-[11px] tabular-nums"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removeVariantRow(idx)}
+                      disabled={variants.length <= 1}
+                      aria-label="Remove variant"
+                      className="col-span-2 sm:col-span-1 flex justify-center text-ink-muted hover:text-status-error disabled:opacity-30"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+
+                  {activeRowColorMenu === idx && (
+                    <div className="mt-2.5 rounded-sm border border-border-subtle bg-surface-warm/50 p-2.5">
+                      <div className="mb-2 flex items-center justify-between gap-2">
+                        <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-ink-muted">
+                          Choose Colour Swatch (or Fine-Tune Shade)
+                        </span>
+                        <label className="inline-flex cursor-pointer items-center gap-1.5 text-[10px] font-medium text-brand-charcoal">
+                          Custom shade:
+                          <input
+                            type="color"
+                            value={v.colorHex}
+                            onChange={(e) =>
+                              updateVariantField(idx, { colorHex: e.target.value })
+                            }
+                            className="h-5 w-6 cursor-pointer rounded-xs border border-border-default"
+                          />
+                        </label>
+                      </div>
+                      <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto">
+                        {FASHION_COLORS.map((col) => (
+                          <button
+                            key={col.name}
+                            type="button"
+                            onClick={() => {
+                              updateVariantField(idx, {
+                                colorName: col.name,
+                                colorHex: col.hex,
+                              });
+                              setActiveRowColorMenu(null);
+                            }}
+                            className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-medium transition-colors ${
+                              v.colorName.toLowerCase() === col.name.toLowerCase()
+                                ? 'border-brand-terracotta bg-white text-brand-charcoal'
+                                : 'border-border-subtle bg-white text-ink-secondary hover:border-brand-charcoal'
+                            }`}
+                          >
+                            <span
+                              className="h-2.5 w-2.5 rounded-full border border-black/15"
+                              style={{ backgroundColor: col.hex }}
+                            />
+                            {col.name}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { PanelLeftClose, PanelLeftOpen, SlidersHorizontal, X } from 'lucide-react';
+import { PanelLeftClose, PanelLeftOpen, Search, SlidersHorizontal, X } from 'lucide-react';
 import { formatNaira, useStore } from '@/store/useStore';
 import { CategorySlug, CollectionSlug } from '@/types/commerce';
 import { ProductCard } from './ProductCard';
@@ -14,6 +14,7 @@ interface CatalogBrowserProps {
   initialCollection?: string | null;
   initialSubCategory?: string | null;
   initialBrand?: string | null;
+  initialQuery?: string | null;
 }
 
 export function CatalogBrowser({
@@ -22,6 +23,7 @@ export function CatalogBrowser({
   initialCollection,
   initialSubCategory,
   initialBrand,
+  initialQuery,
 }: CatalogBrowserProps) {
   const { publicProducts, activeStorefrontBrands, categories, collections } = useStore();
 
@@ -33,6 +35,7 @@ export function CatalogBrowser({
   const [selectedCollection, setSelectedCollection] = useState<string>(initialCollection ?? 'all');
   const [selectedSize, setSelectedSize] = useState<string>('all');
   const [selectedColor, setSelectedColor] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState<string>(initialQuery ?? '');
   const [maxPrice, setMaxPrice] = useState<number>(0);
   const [inStockOnly, setInStockOnly] = useState<boolean>(false);
 
@@ -41,7 +44,10 @@ export function CatalogBrowser({
     setSelectedSub(initialSubCategory ?? 'all');
     setSelectedBrand(initialBrand ?? 'all');
     setSelectedCollection(initialCollection ?? 'all');
-  }, [lockedCategory, initialCategory, initialSubCategory, initialBrand, initialCollection]);
+    if (initialQuery !== undefined) {
+      setSearchQuery(initialQuery ?? '');
+    }
+  }, [lockedCategory, initialCategory, initialSubCategory, initialBrand, initialCollection, initialQuery]);
 
   const [desktopFiltersOpen, setDesktopFiltersOpen] = useState(true);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
@@ -84,6 +90,20 @@ export function CatalogBrowser({
       }
       if (inStockOnly && !p.variants.some((v) => v.stockQuantity > 0)) return false;
 
+      if (searchQuery.trim()) {
+        const tokens = searchQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
+        const searchable = [
+          p.title,
+          p.brandName,
+          p.subCategory,
+          p.tags.join(' '),
+          p.variants.map((v) => `${v.colorName} ${v.size} ${v.sku}`).join(' '),
+        ]
+          .join(' ')
+          .toLowerCase();
+        if (!tokens.every((tok) => searchable.includes(tok))) return false;
+      }
+
       if (maxPrice > 0) {
         if (p.priceState.mode !== 'VISIBLE') return false;
         if (p.priceState.effectivePrice > maxPrice) return false;
@@ -100,6 +120,7 @@ export function CatalogBrowser({
     selectedCollection,
     selectedSize,
     selectedColor,
+    searchQuery,
     maxPrice,
     inStockOnly,
   ]);
@@ -112,6 +133,7 @@ export function CatalogBrowser({
     if (selectedCollection !== 'all') count++;
     if (selectedSize !== 'all') count++;
     if (selectedColor !== 'all') count++;
+    if (searchQuery.trim()) count++;
     if (maxPrice > 0) count++;
     if (inStockOnly) count++;
     return count;
@@ -123,6 +145,7 @@ export function CatalogBrowser({
     selectedCollection,
     selectedSize,
     selectedColor,
+    searchQuery,
     maxPrice,
     inStockOnly,
   ]);
@@ -134,6 +157,7 @@ export function CatalogBrowser({
     setSelectedCollection('all');
     setSelectedSize('all');
     setSelectedColor('all');
+    setSearchQuery('');
     setMaxPrice(0);
     setInStockOnly(false);
   };
@@ -450,7 +474,28 @@ export function CatalogBrowser({
             </h1>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative flex-1 sm:w-64 sm:flex-none">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search item, colour, or size..."
+                aria-label="Search catalog by item, colour, or size"
+                className="h-10 w-full rounded-md border border-border-default bg-white pl-8 pr-8 text-xs text-brand-charcoal placeholder:text-ink-muted focus:border-brand-terracotta focus:outline-none"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Clear search"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-muted hover:text-brand-charcoal"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
             <button
               type="button"
               onClick={() => setDesktopFiltersOpen((v) => !v)}
@@ -621,7 +666,8 @@ export function CatalogBrowser({
                   <ScrollReveal
                     key={product.id}
                     bidirectional={false}
-                    delayMs={(idx % (desktopFiltersOpen ? 3 : 4)) * 55}
+                    delayMs={(idx % (desktopFiltersOpen ? 3 : 4)) * 120}
+                    durationMs={1050}
                   >
                     <ProductCard product={product} />
                   </ScrollReveal>

@@ -1,22 +1,16 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import { AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
 import { PROTOTYPE_CONFIG } from '@/data/catalog';
 import { useStore } from '@/store/useStore';
+import { CartDrawer } from './CartDrawer';
 import { Footer } from './Footer';
 import { Header } from './Header';
+import { QuickBuyDrawer } from './QuickBuyDrawer';
+import { SearchModal } from './SearchModal';
 import { WhatsAppIcon } from './WhatsAppIcon';
-
-const CartDrawer = dynamic(() => import('./CartDrawer').then((m) => m.CartDrawer), { ssr: false });
-const QuickBuyDrawer = dynamic(() => import('./QuickBuyDrawer').then((m) => m.QuickBuyDrawer), {
-  ssr: false,
-});
-const SearchModal = dynamic(() => import('./SearchModal').then((m) => m.SearchModal), {
-  ssr: false,
-});
 
 export function StorefrontShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -30,6 +24,7 @@ export function StorefrontShell({ children }: { children: React.ReactNode }) {
 
   const isAdmin = pathname.startsWith('/admin');
   const isCheckout = pathname.startsWith('/checkout');
+  const isProductPage = pathname.startsWith('/product/');
 
   const waNum = storeSettings.whatsappNumberRaw || PROTOTYPE_CONFIG.whatsappNumberRaw;
   const whatsappUrl = `https://wa.me/${waNum}?text=${encodeURIComponent(
@@ -53,7 +48,9 @@ export function StorefrontShell({ children }: { children: React.ReactNode }) {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Chat with Pristine Fashion Closet on WhatsApp"
-              className="fixed right-4 bottom-4 z-30 inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg transition-transform duration-200 hover:scale-105 hover:bg-[#1EBE5D] sm:right-5 sm:bottom-5 sm:h-auto sm:w-auto sm:gap-2 sm:px-4 sm:py-2.5 sm:text-xs sm:font-semibold"
+              className={`fixed right-4 bottom-4 z-30 h-12 w-12 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg transition-transform duration-200 hover:scale-105 hover:bg-[#1EBE5D] sm:right-5 sm:bottom-5 sm:h-auto sm:w-auto sm:gap-2 sm:px-4 sm:py-2.5 sm:text-xs sm:font-semibold ${
+                isProductPage ? 'hidden lg:inline-flex' : 'inline-flex'
+              }`}
             >
               <WhatsAppIcon className="h-6 w-6 sm:h-5 sm:w-5" />
               <span className="hidden sm:inline">WhatsApp</span>

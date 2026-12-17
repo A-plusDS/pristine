@@ -31,10 +31,11 @@ export const storefrontContentSchema = z.object({
           id: z.string().trim().min(1).max(80),
           imageUrl: safeMediaUrlSchema,
           alt: z.string().trim().min(1).max(300),
+          framing: z.enum(['auto', 'cover', 'contain']).optional(),
         })
       )
       .min(1)
-      .max(6),
+      .max(8),
   }),
   shopTheLook: z.object({
     isActive: z.boolean(),
@@ -204,6 +205,139 @@ export function resolveStorefrontContent(raw: unknown): StorefrontContentConfig 
 
   const parsed = storefrontContentSchema.safeParse(merged);
   return parsed.success ? parsed.data : DEFAULT_STOREFRONT_CONTENT;
+}
+
+const DEFAULT_HERO_PANEL_IDS = new Set(['chocolate-apparel', 'chocolate-accessories']);
+
+interface HeroCandidateProduct {
+  id: string;
+  title: string;
+  categorySlug: string;
+  isFeatured?: boolean;
+  collections?: string[];
+  images: Array<{ url: string }>;
+}
+
+/**
+ * Picks up to `limit` visually diverse live product photos suitable for the adaptive Hero ribbon.
+ * Picks across distinct categories and excludes placeholder/SVG assets.
+ */
+export function selectHeroProductPanels(
+  products: HeroCandidateProduct[],
+  limit = 5
+): StorefrontContentConfig['hero']['panels'] {
+  const candidates = products.filter((p) => {
+    const primaryUrl = p.images?.[0]?.url?.trim();
+    if (!primaryUrl) return false;
+    if (primaryUrl === '/images/prod-shirt-cuban.jpg') return false;
+    if (primaryUrl.toLowerCase().endsWith('.svg')) return false;
+    return true;
+  });
+
+  if (candidates.length === 0) return [];
+
+  // Rank featured/editorial categories and curated collections first while staying deterministic
+  const scored = [...candidates].sort((a, b) => {
+    const score = (item: HeroCandidateProduct) =>
+      (item.isFeatured ? 4 : 0) +
+      (item.collections?.includes('featured') ? 3 : 0) +
+      (item.collections?.includes('new-arrivals') ? 2 : 0) +
+      (item.images.length > 1 ? 1 : 0);
+    return score(b) - score(a);
+  });
+
+  const chosen: StorefrontContentConfig['hero']['panels'] = [];
+  const usedUrls = new Set<string>();
+  const usedCategories = new Set<string>();
+
+  // Pass 1: one standout photo per distinct category
+  for (const item of scored) {
+    if (chosen.length >= limit) break;
+    const url = item.images[0].url.trim();
+    if (usedUrls.has(url) || usedCategories.has(item.categorySlug)) continue;
+    usedUrls.add(url);
+    usedCategories.add(item.categorySlug);
+    chosen.push({
+      id: `live-hero-${item.id}`,
+      imageUrl: url,
+      alt: `${item.title} — Pristine Fashion Closet`,
+      framing: 'auto',
+    });
+  }
+
+  // Pass 2: stride evenly across remaining scored products to fill up to `limit`
+  if (chosen.length < limit) {
+    const remaining = scored.filter((item) => !usedUrls.has(item.images[0].url.trim()));
+    const step = Math.max(1, Math.floor(remaining.length / Math.max(1, limit - chosen.length)));
+    for (let i = 0; i < remaining.length && chosen.length < limit; i += step) {
+      const item = remaining[i];
+      const url = item.images[0].url.trim();
+      if (usedUrls.has(url)) continue;
+      usedUrls.add(url);
+      chosen.push({
+        id: `live-hero-${item.id}`,
+        imageUrl: url,
+        alt: `${item.title} — Pristine Fashion Closet`,
+        framing: 'auto',
+      });
+    }
+  }
+
+  return chosen;
+}
+
+/**
+ * When the store has not manually customized Hero slides yet, populates the Hero ribbon
+ * exclusively with curated live product slides from the catalog.
+ */
+export function enrichDefaultHeroWithLiveProducts(
+  content: StorefrontContentConfig,
+  products: HeroCandidateProduct[]
+): StorefrontContentConfig {
+  const isUntouchedDefault =
+    content.hero.panels.length > 0 &&
+    content.hero.panels.every((panel) => DEFAULT_HERO_PANEL_IDS.has(panel.id));
+
+  if (!isUntouchedDefault) {
+    return content;
+  }
+
+  const curatedLive = selectHeroProductPanels(products, 3);
+  if (curatedLive.length === 0) {
+    return content;
+  }
+
+  return {
+    ...content,
+    hero: {
+      ...content.hero,
+      panels: curatedLive.slice(0, 8),
+    },
+  };
+}
+
+/**
+ * Builds an accurate Google Maps pinpoint link for the physical Lekki store address
+ * (falling back dynamically when the owner updates the address to another street).
+ */
+export function buildGoogleMapsLocationUrl(address: string): string {
+  const trimmed = address.trim();
+  const lower = trimmed.toLowerCase();
+  if (lower.includes('kuboye') && lower.includes('117')) {
+    return 'https://www.google.com/maps/search/?api=1&query=6.4287%2C3.4598';
+  }
+  const query = lower.includes('nigeria') ? trimmed : `${trimmed}, Lagos, Nigeria`;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+}
+
+export function buildGoogleMapsDirectionsUrl(address: string): string {
+  const trimmed = address.trim();
+  const lower = trimmed.toLowerCase();
+  if (lower.includes('kuboye') && lower.includes('117')) {
+    return 'https://www.google.com/maps/dir/?api=1&destination=6.4287%2C3.4598';
+  }
+  const query = lower.includes('nigeria') ? trimmed : `${trimmed}, Lagos, Nigeria`;
+  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(query)}`;
 }
 
 export interface StudioBoardSlot {

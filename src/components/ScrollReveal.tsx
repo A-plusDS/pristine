@@ -15,19 +15,19 @@ interface ScrollRevealProps {
 }
 
 const HIDDEN_TRANSFORMS: Record<RevealDirection, string> = {
-  up: 'translate3d(0, 18px, 0)',
-  down: 'translate3d(0, -18px, 0)',
-  left: 'translate3d(-20px, 0, 0)',
-  right: 'translate3d(20px, 0, 0)',
-  none: 'translate3d(0, 0, 0)',
+  up: 'translate3d(0, 34px, 0) scale(0.965)',
+  down: 'translate3d(0, -30px, 0) scale(0.965)',
+  left: 'translate3d(-38px, 0, 0) scale(0.97)',
+  right: 'translate3d(38px, 0, 0) scale(0.97)',
+  none: 'translate3d(0, 0, 0) scale(0.975)',
 };
 
 export function ScrollReveal({
   children,
   direction = 'up',
   delayMs = 0,
-  durationMs = 650,
-  threshold = 0.06,
+  durationMs = 1150,
+  threshold = 0.08,
   bidirectional = true,
   className = '',
 }: ScrollRevealProps) {
@@ -78,10 +78,10 @@ export function ScrollReveal({
       className={`scroll-reveal ${className}`}
       style={{
         opacity: visible ? 1 : 0,
-        transform: visible ? 'translate3d(0, 0, 0)' : HIDDEN_TRANSFORMS[direction],
+        transform: visible ? 'translate3d(0, 0, 0) scale(1)' : HIDDEN_TRANSFORMS[direction],
         transitionProperty: 'opacity, transform',
-        transitionDuration: `${visible ? durationMs : Math.min(420, Math.round(durationMs * 0.7))}ms`,
-        transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
+        transitionDuration: `${visible ? durationMs : Math.min(720, Math.round(durationMs * 0.65))}ms`,
+        transitionTimingFunction: 'cubic-bezier(0.16, 1, 0.3, 1)',
         transitionDelay: `${visible ? delayMs : 0}ms`,
         willChange: 'opacity, transform',
       }}

@@ -54,15 +54,15 @@ export function StudioLookBoard({
               width: `${slot.widthPercent}%`,
               transform: isActive ? 'rotate(0deg) scale(1.04)' : `rotate(${slot.rotateDeg}deg)`,
             }}
-            className={`group/slot absolute transition-all duration-300 ease-out focus:outline-none ${
+            className={`group/slot absolute transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] focus:outline-none ${
               isActive
                 ? 'z-30'
-                : 'z-10 hover:z-20 hover:scale-[1.03]'
+                : 'z-10 hover:z-20 hover:scale-[1.04]'
             }`}
           >
             <div
               style={{ aspectRatio: slot.aspectRatio }}
-              className={`relative w-full overflow-hidden rounded-[3px] bg-[#FAF7F2] transition-all duration-300 ${
+              className={`relative w-full overflow-hidden rounded-[3px] bg-[#FAF7F2] transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                 isActive
                   ? 'shadow-[0_20px_38px_-10px_rgba(192,86,33,0.34)] ring-2 ring-brand-terracotta/85'
                   : 'shadow-[0_14px_28px_-10px_rgba(28,20,14,0.24)] ring-1 ring-black/[0.06] group-hover/slot:shadow-[0_18px_34px_-10px_rgba(28,20,14,0.32)]'
@@ -78,7 +78,7 @@ export function StudioLookBoard({
                     src={item.imageUrl}
                     alt={item.alt}
                     sizes={compact ? '180px' : '(max-width: 1024px) 42vw, 22vw'}
-                    className="object-cover object-top transition-transform duration-500 group-hover/slot:scale-105"
+                    className="object-cover object-top transition-transform duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/slot:scale-[1.08]"
                   />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center text-[10px] font-medium uppercase tracking-[0.12em] text-ink-muted">
@@ -93,7 +93,7 @@ export function StudioLookBoard({
                 <span className="absolute -inset-1.5 rounded-full border border-brand-terracotta/75 animate-ping [animation-duration:2.4s]" />
               )}
               <span
-                className={`relative flex items-center justify-center rounded-full font-semibold tabular-nums shadow-md transition-all duration-200 ${
+                className={`relative flex items-center justify-center rounded-full font-semibold tabular-nums shadow-md transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                   compact
                     ? 'h-5 w-5 text-[9px]'
                     : 'h-6 w-6 text-[9.5px] sm:h-7 sm:w-7 sm:text-[10px]'

@@ -271,19 +271,19 @@ export function Header() {
           </button>
         </div>
 
-        {/* Desktop Architectural Mega-Menu with Smooth Slide-In / Slide-Out */}
+        {/* Desktop Architectural Mega-Menu with Slow Silky Slide-In / Slide-Out */}
         <div
           aria-hidden={!megaOpen}
-          className={`absolute inset-x-0 top-full z-40 hidden border-t border-border-subtle bg-white shadow-md transition-[opacity,transform,visibility] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] lg:block ${
+          className={`absolute inset-x-0 top-full z-40 hidden border-t border-border-subtle bg-white shadow-md transition-[opacity,transform,visibility] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] lg:block ${
             megaOpen
               ? 'visible pointer-events-auto translate-y-0 opacity-100'
-              : 'invisible pointer-events-none -translate-y-2.5 opacity-0'
+              : 'invisible pointer-events-none -translate-y-4 opacity-0'
           }`}
         >
           <div className="mx-auto grid max-w-container grid-cols-12 gap-10 px-10 py-9">
             <div
-              className={`col-span-7 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                megaOpen ? 'translate-y-0 opacity-100 delay-75' : '-translate-y-2 opacity-0 delay-0'
+              className={`col-span-7 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                megaOpen ? 'translate-y-0 opacity-100 delay-100' : '-translate-y-3 opacity-0 delay-0'
               }`}
             >
               <p className="mb-5 text-[10px] font-semibold uppercase tracking-[0.22em] text-ink-muted">
@@ -293,10 +293,10 @@ export function Header() {
                 {categories.map((cat, idx) => (
                   <div
                     key={cat.slug}
-                    className={`transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                      megaOpen ? 'translate-y-0 opacity-100' : '-translate-y-1.5 opacity-0'
+                    className={`transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                      megaOpen ? 'translate-y-0 opacity-100' : '-translate-y-2.5 opacity-0'
                     }`}
-                    style={{ transitionDelay: megaOpen ? `${60 + idx * 25}ms` : '0ms' }}
+                    style={{ transitionDelay: megaOpen ? `${110 + idx * 55}ms` : '0ms' }}
                   >
                     <Link
                       href={`/categories/${cat.slug}`}
@@ -326,8 +326,8 @@ export function Header() {
             </div>
 
             <div
-              className={`col-span-5 grid grid-cols-2 gap-6 border-l border-border-subtle pl-8 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                megaOpen ? 'translate-y-0 opacity-100 delay-150' : '-translate-y-2 opacity-0 delay-0'
+              className={`col-span-5 grid grid-cols-2 gap-6 border-l border-border-subtle pl-8 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                megaOpen ? 'translate-y-0 opacity-100 delay-200' : '-translate-y-3 opacity-0 delay-0'
               }`}
             >
               <div>
@@ -386,9 +386,9 @@ export function Header() {
         </div>
       </header>
 
-      {/* Modern Frosted-Glass Mobile Navigation Drawer (Slow Bottom-Left Unfold) */}
+      {/* Modern Frosted-Glass Mobile Navigation Drawer (Slow Sweet Bottom-Left Unfold) */}
       <div
-        className={`fixed inset-0 z-50 transition-[visibility] duration-700 lg:hidden ${
+        className={`fixed inset-0 z-50 transition-[visibility] duration-1000 lg:hidden ${
           mobileOpen ? 'visible pointer-events-auto' : 'invisible pointer-events-none'
         }`}
         role="dialog"
@@ -399,17 +399,17 @@ export function Header() {
         {/* Warm Smoked Glass Backdrop */}
         <div
           onClick={() => setMobileOpen(false)}
-          className={`fixed inset-0 bg-[#140E0B]/50 backdrop-blur-[6px] transition-opacity duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`fixed inset-0 bg-[#140E0B]/50 backdrop-blur-[6px] transition-opacity duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             mobileOpen ? 'opacity-100' : 'opacity-0'
           }`}
         />
 
         {/* Glassmorphic Unfolding Menu Panel Anchored at Bottom-Left */}
         <div
-          className={`fixed inset-y-0 left-0 flex w-[88%] max-w-[360px] origin-bottom-left flex-col overflow-hidden border-r border-white/60 bg-[#FDFBF7]/85 backdrop-blur-2xl backdrop-saturate-150 will-change-[transform,opacity] transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] [box-shadow:inset_-1px_0_0_rgba(255,255,255,0.65),18px_0_52px_-12px_rgba(20,14,10,0.42)] ${
+          className={`fixed inset-y-0 left-0 flex w-[88%] max-w-[360px] origin-bottom-left flex-col overflow-hidden border-r border-white/60 bg-[#FDFBF7]/85 backdrop-blur-2xl backdrop-saturate-150 will-change-[transform,opacity] transition-[transform,opacity] duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] [box-shadow:inset_-1px_0_0_rgba(255,255,255,0.65),18px_0_52px_-12px_rgba(20,14,10,0.42)] ${
             mobileOpen
               ? 'opacity-100 [transform:perspective(1400px)_translate3d(0,0,0)_scale(1)_rotateX(0deg)_rotateY(0deg)_rotateZ(0deg)]'
-              : 'opacity-0 [transform:perspective(1400px)_translate3d(-14%,18%,0)_scale(0.8)_rotateX(10deg)_rotateY(-16deg)_rotateZ(-3deg)]'
+              : 'opacity-0 [transform:perspective(1400px)_translate3d(-16%,20%,0)_scale(0.76)_rotateX(12deg)_rotateY(-18deg)_rotateZ(-4deg)]'
           }`}
         >
           {/* Ambient Warm Terracotta Depth Glow Behind Frost */}

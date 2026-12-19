@@ -16,7 +16,7 @@ CREATE EXTENSION IF NOT EXISTS pg_net WITH SCHEMA extensions;
 
 -- 2. Store URL and Bearer token inside Supabase Vault (never exposed in cron.job SQL)
 DELETE FROM vault.secrets WHERE name IN ('pristine_cron_url', 'pristine_cron_secret');
-SELECT vault.create_secret('https://<YOUR_LIVE_URL>/api/cron/release-holds', 'pristine_cron_url');
+SELECT vault.create_secret('<YOUR_LIVE_URL>/api/cron/release-holds', 'pristine_cron_url');
 SELECT vault.create_secret('<YOUR_CRON_SECRET>', 'pristine_cron_secret');
 
 -- 3. Remove any prior schedule with the same name so re-running stays idempotent

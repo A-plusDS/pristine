@@ -50,10 +50,11 @@ export const metadata: Metadata = {
       'Clean, contemporary men’s fashion curated in Lekki, Lagos with fast Lagos & nationwide delivery.',
     images: [
       {
-        url: '/images/hero-chocolate-apparel.jpg',
+        url: '/images/og-pristine-preview.jpg',
         width: 1200,
         height: 630,
-        alt: 'Pristine Fashion Closet curated menswear collection',
+        type: 'image/jpeg',
+        alt: 'Navy suede loafers displayed with the Pristine Fashion Closet packaging bag',
       },
     ],
   },
@@ -62,7 +63,7 @@ export const metadata: Metadata = {
     title: 'Pristine Fashion Closet — Contemporary Men’s Fashion',
     description:
       'Clean, contemporary men’s fashion curated in Lekki, Lagos with fast Lagos & nationwide delivery.',
-    images: ['/images/hero-chocolate-apparel.jpg'],
+    images: ['/images/og-pristine-preview.jpg'],
   },
   icons: {
     icon: '/brand/pristine-favicon.svg',

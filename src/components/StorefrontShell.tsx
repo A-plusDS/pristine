@@ -17,14 +17,22 @@ export function StorefrontShell({ children }: { children: React.ReactNode }) {
   const { toasts, dismissToast, storeSettings, isCartOpen, isSearchOpen, quickBuyProductId } =
     useStore();
   const [quickBuyMounted, setQuickBuyMounted] = useState(false);
+  const [conciergeReady, setConciergeReady] = useState(false);
 
   useEffect(() => {
     if (quickBuyProductId) setQuickBuyMounted(true);
   }, [quickBuyProductId]);
 
+  useEffect(() => {
+    const timer = window.setTimeout(() => setConciergeReady(true), 120);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   const isAdmin = pathname.startsWith('/admin');
   const isCheckout = pathname.startsWith('/checkout');
   const isProductPage = pathname.startsWith('/product/');
+  const hasOverlayOpen = isCartOpen || isSearchOpen || Boolean(quickBuyProductId);
+  const showFloatingWhatsApp = conciergeReady && !hasOverlayOpen;
 
   const waNum = storeSettings.whatsappNumberRaw || PROTOTYPE_CONFIG.whatsappNumberRaw;
   const whatsappUrl = `https://wa.me/${waNum}?text=${encodeURIComponent(
@@ -48,12 +56,31 @@ export function StorefrontShell({ children }: { children: React.ReactNode }) {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Chat with Pristine Fashion Closet on WhatsApp"
-              className={`fixed right-4 bottom-4 z-30 h-12 w-12 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg transition-transform duration-200 hover:scale-105 hover:bg-[#1EBE5D] sm:right-5 sm:bottom-5 sm:h-auto sm:w-auto sm:gap-2 sm:px-4 sm:py-2.5 sm:text-xs sm:font-semibold ${
+              aria-hidden={!showFloatingWhatsApp}
+              tabIndex={showFloatingWhatsApp ? 0 : -1}
+              className={`group fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 h-12 w-12 items-center justify-center rounded-full border border-white/20 bg-[#160F0B]/90 text-white shadow-[0_14px_34px_-8px_rgba(18,11,8,0.55)] backdrop-blur-xl transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:border-brand-terracotta/60 hover:bg-[#1D130E]/95 hover:shadow-[0_18px_40px_-8px_rgba(192,86,33,0.28)] sm:right-5 sm:bottom-5 sm:h-auto sm:w-auto sm:gap-2.5 sm:py-2 sm:pr-4 sm:pl-2 ${
                 isProductPage ? 'hidden lg:inline-flex' : 'inline-flex'
+              } ${
+                showFloatingWhatsApp
+                  ? 'translate-y-0 opacity-100'
+                  : 'pointer-events-none translate-y-3 opacity-0'
               }`}
             >
-              <WhatsAppIcon className="h-6 w-6 sm:h-5 sm:w-5" />
-              <span className="hidden sm:inline">WhatsApp</span>
+              <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#25D366]/40 bg-[#25D366]/15 text-[#25D366] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105 group-hover:bg-[#25D366]/20">
+                <WhatsAppIcon className="h-4 w-4" />
+                <span className="absolute -top-0.5 -right-0.5 flex h-2.5 w-2.5">
+                  <span className="absolute inline-flex h-full w-full rounded-full bg-[#25D366] opacity-75 motion-safe:animate-ping" />
+                  <span className="relative inline-flex h-2.5 w-2.5 rounded-full border border-[#160F0B] bg-[#25D366]" />
+                </span>
+              </span>
+              <span className="hidden text-left leading-tight sm:block">
+                <span className="block text-[9px] font-semibold uppercase tracking-[0.2em] text-[#D6CEC6]">
+                  Style Desk
+                </span>
+                <span className="block text-xs font-medium tracking-[0.02em] text-white">
+                  Chat on WhatsApp
+                </span>
+              </span>
             </a>
           )}
         </>

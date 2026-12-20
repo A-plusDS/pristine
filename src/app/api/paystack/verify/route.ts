@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { mapPrismaOrder, revalidateStorefrontCache } from '@/lib/catalog-service';
+import { revalidateStorefrontCache } from '@/lib/catalog-service';
 import { sendOrderAlerts } from '@/lib/email';
 import { isPaystackConfigured, verifyPaystackTransaction } from '@/lib/paystack';
-import { isDatabaseConfigured, prisma } from '@/lib/prisma';
+import { settlePaystackPayment } from '@/lib/paystack-settlement';
+import { isDatabaseConfigured } from '@/lib/prisma';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 
 export async function GET(request: NextRequest) {
@@ -26,46 +27,22 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ ok: false, status: verification.status });
     }
 
-    const settledOrder = await prisma.$transaction(async (tx) => {
-      const payment = await tx.payment.findUnique({
-        where: { transactionReference: reference },
-        include: { order: { include: { items: true } } },
-      });
-
-      if (!payment) return null;
-      if (payment.status === 'COMPLETED') {
-        return mapPrismaOrder(payment.order);
-      }
-
-      if (verification.amountNaira < Math.round(payment.amount.toNumber())) {
-        return null;
-      }
-
-      await tx.payment.update({
-        where: { id: payment.id },
-        data: {
-          status: 'COMPLETED',
-          paidAt: new Date(),
-          gatewayResponse: verification.raw as object,
-        },
-      });
-
-      const updatedOrder = await tx.order.update({
-        where: { id: payment.orderId },
-        data: {
-          orderStatus: 'CONFIRMED',
-          paymentStatus: 'COMPLETED',
-          holdExpiresAt: null,
-        },
-        include: { items: true },
-      });
-
-      return mapPrismaOrder(updatedOrder);
+    const { order: settledOrder, justSettled } = await settlePaystackPayment({
+      reference,
+      amountKobo: verification.amountNaira * 100,
+      gatewayResponse: verification.raw,
     });
 
-    if (settledOrder) {
+    if (settledOrder && justSettled) {
       revalidateStorefrontCache();
-      sendOrderAlerts(settledOrder).catch(() => {});
+      try {
+        await sendOrderAlerts(settledOrder);
+      } catch (emailErr) {
+        console.error('[Paystack Verify Email] Failed:', {
+          orderNumber: settledOrder.orderNumber,
+          error: emailErr instanceof Error ? emailErr.message : String(emailErr),
+        });
+      }
     }
 
     return NextResponse.json({ ok: Boolean(settledOrder), order: settledOrder });

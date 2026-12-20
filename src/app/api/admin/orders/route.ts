@@ -41,14 +41,15 @@ export async function PATCH(request: NextRequest) {
     const { id, action, orderStatus, paymentStatus } = parsed.data;
 
     if (action === 'confirmWhatsAppPaid') {
-      const updated = await prisma.$transaction(async (tx) => {
+      const { order: updated, justCompleted } = await prisma.$transaction(async (tx) => {
         const order = await tx.order.findUnique({
           where: { id },
           include: { items: true },
         });
         if (!order) throw new Error('NOT_FOUND');
 
-        if (order.paymentStatus !== 'COMPLETED') {
+        const wasUnpaid = order.paymentStatus !== 'COMPLETED';
+        if (wasUnpaid) {
           const existingHold = await tx.inventoryLog.findFirst({
             where: { referenceOrderId: order.id, changeType: 'RESERVATION_HOLD' },
           });
@@ -88,7 +89,7 @@ export async function PATCH(request: NextRequest) {
           });
         }
 
-        return tx.order.update({
+        const finalized = await tx.order.update({
           where: { id },
           data: {
             orderStatus: 'CONFIRMED',
@@ -97,11 +98,22 @@ export async function PATCH(request: NextRequest) {
           },
           include: { items: true },
         });
+
+        return { order: finalized, justCompleted: wasUnpaid };
       });
 
       const mapped = mapPrismaOrder(updated);
       revalidateStorefrontCache();
-      sendOrderAlerts(mapped).catch(() => {});
+      if (justCompleted) {
+        try {
+          await sendOrderAlerts(mapped);
+        } catch (emailErr) {
+          console.error('[Admin Orders Email] Failed:', {
+            orderNumber: mapped.orderNumber,
+            error: emailErr instanceof Error ? emailErr.message : String(emailErr),
+          });
+        }
+      }
       return NextResponse.json({ ok: true, order: mapped });
     }
 

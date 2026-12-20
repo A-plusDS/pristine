@@ -276,6 +276,7 @@ function renderOrderBreakdownHtml(order: Order, siteUrl: string): string {
 export async function sendTransactionalEmail(input: SendEmailInput): Promise<{
   sent: boolean;
   provider: 'resend' | 'smtp' | 'noop';
+  messageId?: string;
 }> {
   const from =
     process.env.RESEND_FROM_EMAIL?.trim() ||
@@ -294,7 +295,7 @@ export async function sendTransactionalEmail(input: SendEmailInput): Promise<{
       },
     });
 
-    await transporter.sendMail({
+    const info = await transporter.sendMail({
       from,
       to: Array.isArray(input.to) ? input.to.join(', ') : input.to,
       subject: input.subject,
@@ -302,14 +303,21 @@ export async function sendTransactionalEmail(input: SendEmailInput): Promise<{
       html: input.html,
       replyTo: input.replyTo,
     });
-    return { sent: true, provider: 'smtp' };
+    console.info('[Email Sent]', {
+      provider: 'smtp',
+      messageId: info.messageId,
+      from,
+      to: input.to,
+      subject: input.subject,
+    });
+    return { sent: true, provider: 'smtp', messageId: info.messageId };
   }
 
   // 2. Resend API (Free Tier: 3,000 emails/mo)
   const resendKey = process.env.RESEND_API_KEY?.trim();
   if (resendKey && !resendKey.includes('replace_with_resend')) {
     const resend = new Resend(resendKey);
-    const { error } = await resend.emails.send({
+    const { data, error } = await resend.emails.send({
       from,
       to: input.to,
       subject: input.subject,
@@ -318,13 +326,35 @@ export async function sendTransactionalEmail(input: SendEmailInput): Promise<{
       replyTo: input.replyTo,
     });
     if (error) {
+      console.error('[Email Resend Error]', {
+        from,
+        to: input.to,
+        subject: input.subject,
+        name: error.name,
+        message: error.message,
+      });
       throw new Error(error.message);
     }
-    return { sent: true, provider: 'resend' };
+    console.info('[Email Sent]', {
+      provider: 'resend',
+      messageId: data?.id ?? null,
+      from,
+      to: input.to,
+      subject: input.subject,
+    });
+    return { sent: true, provider: 'resend', messageId: data?.id };
   }
 
   // 3. Safe no-op in unconfigured local/test environments
-  if (process.env.NODE_ENV !== 'test') {
+  if (process.env.NODE_ENV === 'production') {
+    console.warn('[Email Disabled] No active email provider configured in production.', {
+      provider,
+      hasResendKey: Boolean(resendKey && !resendKey.includes('replace_with_resend')),
+      from,
+      to: input.to,
+      subject: input.subject,
+    });
+  } else if (process.env.NODE_ENV !== 'test') {
     console.info('[Email No-Op] Skipping email send (no provider configured):', input.subject);
   }
   return { sent: false, provider: 'noop' };
@@ -399,13 +429,18 @@ export async function sendOrderAlerts(order: Order) {
     `Total: ${formatNaira(order.totalAmount)}`,
   ].join('\n');
 
-  await sendTransactionalEmail({
-    to: adminEmail,
-    subject: `[Pristine Order] #${order.orderNumber} · ${formatNaira(order.totalAmount)} (${order.paymentStatus})`,
-    html: adminHtml,
-    text,
-    replyTo: order.customerEmail,
-  });
+  const deliveries: { recipient: 'admin' | 'customer'; send: Promise<{ sent: boolean }> }[] = [
+    {
+      recipient: 'admin',
+      send: sendTransactionalEmail({
+        to: adminEmail,
+        subject: `[Pristine Order] #${order.orderNumber} · ${formatNaira(order.totalAmount)} (${order.paymentStatus})`,
+        html: adminHtml,
+        text,
+        replyTo: order.customerEmail,
+      }),
+    },
+  ];
 
   if (order.customerEmail) {
     const firstName = order.customerName.trim().split(/\s+/)[0] || 'there';
@@ -457,16 +492,44 @@ export async function sendOrderAlerts(order: Order) {
       footerNote: 'Thank you for shopping with Pristine Fashion Closet',
     });
 
-    await sendTransactionalEmail({
-      to: order.customerEmail,
-      subject:
-        order.paymentStatus === 'COMPLETED'
-          ? `Order #${order.orderNumber} Confirmed — Pristine Fashion Closet`
-          : `Order #${order.orderNumber} Received — Pristine Fashion Closet`,
-      html: customerHtml,
-      text,
+    deliveries.push({
+      recipient: 'customer',
+      send: sendTransactionalEmail({
+        to: order.customerEmail,
+        subject:
+          order.paymentStatus === 'COMPLETED'
+            ? `Order #${order.orderNumber} Confirmed — Pristine Fashion Closet`
+            : `Order #${order.orderNumber} Received — Pristine Fashion Closet`,
+        html: customerHtml,
+        text,
+      }),
+    });
+  } else {
+    console.info('[Order Email] Skipping customer confirmation (no customerEmail on order)', {
+      orderNumber: order.orderNumber,
     });
   }
+
+  const settled = await Promise.allSettled(deliveries.map((d) => d.send));
+  let adminSent = false;
+  let customerSent = false;
+
+  settled.forEach((result, index) => {
+    const recipient = deliveries[index]?.recipient;
+    if (result.status === 'fulfilled') {
+      if (recipient === 'admin') adminSent = result.value.sent;
+      if (recipient === 'customer') customerSent = result.value.sent;
+    } else {
+      console.error('[Order Email Alert Failed]', {
+        orderNumber: order.orderNumber,
+        recipient,
+        to: recipient === 'admin' ? adminEmail : order.customerEmail,
+        error: result.reason instanceof Error ? result.reason.message : String(result.reason),
+      });
+    }
+  });
+
+  return { adminSent, customerSent };
 }
 
 export async function sendContactEnquiryEmail(payload: {

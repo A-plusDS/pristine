@@ -20,7 +20,12 @@ import { DeliveryZoneId, Order } from '@/types/commerce';
 const checkoutSchema = z.object({
   customerName: z.string().trim().min(2, 'Full name is required').max(150),
   customerPhone: z.string().trim().min(7, 'Valid phone number is required').max(40),
-  customerEmail: z.string().trim().email().optional().or(z.literal('')),
+  customerEmail: z
+    .string()
+    .trim()
+    .min(1, 'Email address is required for your receipt and order confirmation.')
+    .email('Please enter a valid email address.')
+    .max(254),
   fulfillmentType: z.enum(['HOME_DELIVERY', 'STORE_PICKUP']),
   deliveryZone: z.string().trim().max(80).optional(),
   pickupLocationId: z.string().uuid().optional(),
@@ -275,12 +280,14 @@ export async function POST(request: NextRequest) {
 
       const orderNumber = createOrderNumber(isWhatsApp);
 
+      const normalizedCustomerEmail = input.customerEmail.trim().toLowerCase();
+
       const createdOrder = await tx.order.create({
         data: {
           orderNumber,
           customerName: input.customerName,
           customerPhone: input.customerPhone,
-          customerEmail: input.customerEmail || null,
+          customerEmail: normalizedCustomerEmail,
           isGuest: true,
           fulfillmentType: input.fulfillmentType,
           deliveryZone:
@@ -381,13 +388,18 @@ export async function POST(request: NextRequest) {
         request.headers.get('origin')?.trim() ||
         process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
         request.nextUrl.origin;
-      const fallbackEmail =
-        input.customerEmail ||
+      const customerReceiptEmail =
+        mappedOrder.customerEmail ||
         `${normalizePhoneDigits(input.customerPhone) || 'guest'}@orders.pristinefashioncloset.com`;
 
       try {
+        console.info('[Checkout] Initializing Paystack transaction', {
+          orderNumber: mappedOrder.orderNumber,
+          amountNaira: mappedOrder.totalAmount,
+          customerEmail: customerReceiptEmail,
+        });
         const paystackInit = await initializePaystackTransaction({
-          email: fallbackEmail,
+          email: customerReceiptEmail,
           amountNaira: mappedOrder.totalAmount,
           reference: mappedOrder.orderNumber,
           callbackUrl: `${origin}/order-confirmation/${mappedOrder.orderNumber}?gateway=paystack`,
@@ -396,6 +408,7 @@ export async function POST(request: NextRequest) {
             orderNumber: mappedOrder.orderNumber,
             customerName: mappedOrder.customerName,
             customerPhone: mappedOrder.customerPhone,
+            customerEmail: customerReceiptEmail,
           },
         });
         authorizationUrl = paystackInit.authorizationUrl;

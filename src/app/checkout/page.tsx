@@ -39,6 +39,7 @@ export default function CheckoutPage() {
 
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
+  const [customerEmail, setCustomerEmail] = useState('');
 
   const [fulfillmentType, setFulfillmentType] = useState<FulfillmentType>('HOME_DELIVERY');
   const [deliveryZone, setDeliveryZone] = useState<DeliveryZoneId>(
@@ -109,6 +110,11 @@ export default function CheckoutPage() {
       setError('Please enter your full name and phone number.');
       return;
     }
+    const cleanEmail = customerEmail.trim().toLowerCase();
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setError('Please enter a valid email address for your receipt and order confirmation.');
+      return;
+    }
     if (fulfillmentType === 'HOME_DELIVERY' && (!street.trim() || !city.trim())) {
       setError('Please provide your delivery street address and city.');
       return;
@@ -118,6 +124,7 @@ export default function CheckoutPage() {
     const res = await placeOrder({
       customerName: customerName.trim(),
       customerPhone: customerPhone.trim(),
+      customerEmail: cleanEmail,
       fulfillmentType,
       deliveryZone:
         fulfillmentType === 'HOME_DELIVERY'
@@ -209,7 +216,7 @@ export default function CheckoutPage() {
               1. Your Details
             </h2>
             <p className="mt-1 text-xs text-ink-muted">
-              No account or email required — we use your phone number to confirm delivery or pickup.
+              No account required — we send your payment receipt by email and confirm delivery via WhatsApp or phone.
             </p>
 
             <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -240,6 +247,21 @@ export default function CheckoutPage() {
                   value={customerPhone}
                   onChange={(e) => setCustomerPhone(e.target.value)}
                   placeholder="+234 800 000 0000"
+                  className="mt-1.5 h-11 w-full rounded-sm border border-border-default bg-surface-warm/50 px-3.5 text-sm focus:border-brand-terracotta focus:bg-white focus:outline-none"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label htmlFor="checkout-email" className="block text-xs font-medium text-brand-charcoal">
+                  Email Address * <span className="font-normal text-ink-muted">(for Paystack receipt &amp; order updates)</span>
+                </label>
+                <input
+                  id="checkout-email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={customerEmail}
+                  onChange={(e) => setCustomerEmail(e.target.value)}
+                  placeholder="you@example.com"
                   className="mt-1.5 h-11 w-full rounded-sm border border-border-default bg-surface-warm/50 px-3.5 text-sm focus:border-brand-terracotta focus:bg-white focus:outline-none"
                 />
               </div>

@@ -246,6 +246,13 @@ function OrderConfirmationInner() {
             <p className="text-xs text-ink-secondary">
               Order Reference:{' '}
               <strong className="font-mono text-brand-charcoal">#{order.orderNumber}</strong>
+              {order.customerEmail && (
+                <>
+                  {' '}
+                  &middot; Receipt email:{' '}
+                  <strong className="text-brand-charcoal">{order.customerEmail}</strong>
+                </>
+              )}
             </p>
           </div>
         </div>

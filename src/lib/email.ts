@@ -443,7 +443,7 @@ export async function sendOrderAlerts(order: Order) {
   ];
 
   if (order.customerEmail) {
-    const firstName = order.customerName.trim().split(/\s+/)[0] || 'there';
+    const customerDisplayName = order.customerName.trim() || 'there';
     const isWhatsAppPending =
       order.paymentMethod === 'WHATSAPP_ASSISTED' && order.paymentStatus !== 'COMPLETED';
     const whatsappOrderUrl = isWhatsAppPending ? buildWhatsAppOrderUrl(order) : null;
@@ -483,7 +483,7 @@ export async function sendOrderAlerts(order: Order) {
       preheader: `Thank you for your order #${order.orderNumber} (${formatNaira(order.totalAmount)}).`,
       badgeText: order.paymentStatus === 'COMPLETED' ? 'Confirmed' : 'Order Logged',
       eyebrow: 'Order Confirmation',
-      title: `Thank you, ${firstName}.`,
+      title: `Thank you, ${customerDisplayName}.`,
       subtitle:
         order.paymentStatus === 'COMPLETED'
           ? `We've received your payment for order #${order.orderNumber} and our Lekki team is preparing your pieces.`

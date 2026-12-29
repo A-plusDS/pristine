@@ -154,12 +154,12 @@ export function Footer() {
             <p>
               Built by{' '}
               <a
-                href="https://official-website-alpha-ruby.vercel.app/"
+                href="https://www.otherkindtechnologies.com/"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-white/65 underline-offset-4 transition-colors duration-300 hover:text-brand-terracotta hover:underline"
               >
-                A+ Digital Solutions
+                Otherkind Technologies
               </a>
             </p>
           </div>

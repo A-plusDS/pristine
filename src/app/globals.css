@@ -283,6 +283,87 @@
   animation: toastProgress 4.5s linear forwards;
 }
 
+@keyframes cardBounceBottomLeft {
+  0% {
+    opacity: 0;
+    transform: translate3d(-96px, 76px, 0) rotate(-14deg) scale(0.84);
+  }
+  56% {
+    opacity: 1;
+    transform: translate3d(10px, -12px, 0) rotate(2deg) scale(1.03);
+  }
+  76% {
+    opacity: 1;
+    transform: translate3d(-4px, 5px, 0) rotate(-0.8deg) scale(0.99);
+  }
+  90% {
+    opacity: 1;
+    transform: translate3d(1.5px, -2px, 0) rotate(0.3deg) scale(1.005);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+}
+
+.animate-card-bounce-left {
+  animation: cardBounceBottomLeft 1250ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes cardBounceTop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -88px, 0) scale(0.84);
+  }
+  56% {
+    opacity: 1;
+    transform: translate3d(0, 14px, 0) scale(1.03);
+  }
+  76% {
+    opacity: 1;
+    transform: translate3d(0, -5px, 0) scale(0.99);
+  }
+  90% {
+    opacity: 1;
+    transform: translate3d(0, 2px, 0) scale(1.005);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.animate-card-bounce-top {
+  animation: cardBounceTop 1250ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes cardBounceBottomRight {
+  0% {
+    opacity: 0;
+    transform: translate3d(96px, 76px, 0) rotate(14deg) scale(0.84);
+  }
+  56% {
+    opacity: 1;
+    transform: translate3d(-10px, -12px, 0) rotate(-2deg) scale(1.03);
+  }
+  76% {
+    opacity: 1;
+    transform: translate3d(4px, 5px, 0) rotate(0.8deg) scale(0.99);
+  }
+  90% {
+    opacity: 1;
+    transform: translate3d(-1.5px, -2px, 0) rotate(-0.3deg) scale(1.005);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+}
+
+.animate-card-bounce-right {
+  animation: cardBounceBottomRight 1250ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .scroll-reveal {
@@ -304,7 +385,10 @@
   .animate-pristine-scintillate,
   .animate-pristine-orbit-swing,
   .animate-toast-enter,
-  .animate-toast-progress {
+  .animate-toast-progress,
+  .animate-card-bounce-left,
+  .animate-card-bounce-top,
+  .animate-card-bounce-right {
     animation: none !important;
   }
   *, *::before, *::after {

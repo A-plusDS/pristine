@@ -43,6 +43,11 @@ export function HomeClient() {
   const whatsappVisitUrl = `https://wa.me/${waNum}?text=${encodeURIComponent(
     "Hello Pristine, please are you open today? I'd like to stop by your Lekki store."
   )}`;
+  const emailAtIndex = storeSettings.supportEmail.indexOf('@');
+  const emailLocal =
+    emailAtIndex > 0 ? storeSettings.supportEmail.slice(0, emailAtIndex) : storeSettings.supportEmail;
+  const emailDomain =
+    emailAtIndex > 0 ? storeSettings.supportEmail.slice(emailAtIndex) : '';
 
   return (
     <div className="bg-white">
@@ -185,7 +190,7 @@ export function HomeClient() {
               </div>
             </ScrollReveal>
 
-            <div className="relative grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-6 sm:pt-12 sm:pb-24 lg:col-span-7 lg:pb-28">
+            <div className="relative grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-4 sm:pt-12 sm:pb-24 lg:col-span-7 lg:gap-5 lg:pb-28">
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-x-4 top-2 bottom-2 hidden rounded-t-[999px] border-t border-brand-terracotta/15 bg-gradient-to-b from-[#FDFBF7] via-[#FDFBF7]/45 to-transparent sm:block"
@@ -208,56 +213,69 @@ export function HomeClient() {
                 <circle cx="512" cy="94" r="3.5" fill="#C05621" fillOpacity="0.32" />
               </svg>
 
-              <ScrollReveal delayMs={140} durationMs={1200} className="relative h-full">
+              <ScrollReveal
+                delayMs={120}
+                className="relative h-full"
+                revealClassName="animate-card-bounce-left"
+              >
                 <a
                   href={whatsappStoreUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group relative flex h-full min-w-0 items-center gap-3.5 rounded-2xl border border-border-subtle bg-[#FDFBF7] px-5 py-5 shadow-sm transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-brand-terracotta hover:shadow-md sm:min-h-[188px] sm:origin-bottom-right sm:-rotate-6 sm:translate-y-14 sm:flex-col sm:items-start sm:justify-between sm:p-6 sm:hover:rotate-0 sm:hover:translate-y-10"
+                  className="group relative flex h-full min-w-0 items-center gap-3.5 rounded-2xl border border-border-subtle bg-[#FDFBF7] px-5 py-5 shadow-sm transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-brand-terracotta hover:shadow-md sm:min-h-[188px] sm:origin-bottom-right sm:-rotate-6 sm:translate-y-14 sm:flex-col sm:items-start sm:justify-between sm:px-4 sm:py-5 lg:px-5 lg:py-6 sm:hover:rotate-0 sm:hover:translate-y-10"
                 >
                   <WhatsAppIcon className="h-5 w-5 shrink-0 text-[#25D366]" />
                   <div className="min-w-0 w-full sm:mt-5">
                     <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
                       WhatsApp
                     </p>
-                    <p className="mt-1 text-xs font-semibold text-brand-charcoal group-hover:text-brand-terracotta sm:text-[13px]">
+                    <p className="mt-1 text-xs font-semibold leading-snug text-brand-charcoal group-hover:text-brand-terracotta sm:text-[11.5px] lg:text-[12px] xl:text-[12.5px]">
                       {storeSettings.whatsappDisplay}
                     </p>
                   </div>
                 </a>
               </ScrollReveal>
 
-              <ScrollReveal delayMs={300} durationMs={1200} className="relative z-10 h-full">
+              <ScrollReveal
+                delayMs={280}
+                className="relative z-10 h-full"
+                revealClassName="animate-card-bounce-top"
+              >
                 <a
                   href={storeSettings.instagramUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group relative flex h-full min-w-0 items-center gap-3.5 rounded-2xl border border-brand-terracotta/30 bg-[#FDFBF7] px-5 py-5 shadow-md transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-brand-terracotta hover:shadow-lg sm:min-h-[188px] sm:-translate-y-5 sm:flex-col sm:items-start sm:justify-between sm:p-6 sm:hover:-translate-y-8"
+                  className="group relative flex h-full min-w-0 items-center gap-3.5 rounded-2xl border border-brand-terracotta/30 bg-[#FDFBF7] px-5 py-5 shadow-md transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-brand-terracotta hover:shadow-lg sm:min-h-[188px] sm:-translate-y-5 sm:flex-col sm:items-start sm:justify-between sm:px-4 sm:py-5 lg:px-5 lg:py-6 sm:hover:-translate-y-8"
                 >
                   <Instagram className="h-4 w-4 shrink-0 text-brand-terracotta sm:h-5 sm:w-5" />
                   <div className="min-w-0 w-full sm:mt-5">
                     <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
                       Instagram
                     </p>
-                    <p className="mt-1 truncate text-xs font-semibold text-brand-charcoal group-hover:text-brand-terracotta sm:text-[13px]">
+                    <p className="mt-1 break-words text-xs font-semibold leading-snug text-brand-charcoal group-hover:text-brand-terracotta sm:text-[11.5px] lg:text-[12px] xl:text-[12.5px]">
                       {storeSettings.instagramHandle}
                     </p>
                   </div>
                 </a>
               </ScrollReveal>
 
-              <ScrollReveal delayMs={460} durationMs={1200} className="relative h-full">
+              <ScrollReveal
+                delayMs={440}
+                className="relative h-full"
+                revealClassName="animate-card-bounce-right"
+              >
                 <a
                   href={`mailto:${storeSettings.supportEmail}`}
-                  className="group relative flex h-full min-w-0 items-center gap-3.5 rounded-2xl border border-border-subtle bg-[#FDFBF7] px-5 py-5 shadow-sm transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-brand-terracotta hover:shadow-md sm:min-h-[188px] sm:origin-bottom-left sm:rotate-6 sm:translate-y-14 sm:flex-col sm:items-start sm:justify-between sm:p-6 sm:hover:rotate-0 sm:hover:translate-y-10"
+                  className="group relative flex h-full min-w-0 items-center gap-3.5 rounded-2xl border border-border-subtle bg-[#FDFBF7] px-5 py-5 shadow-sm transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-brand-terracotta hover:shadow-md sm:min-h-[188px] sm:origin-bottom-left sm:rotate-6 sm:translate-y-14 sm:flex-col sm:items-start sm:justify-between sm:px-4 sm:py-5 lg:px-5 lg:py-6 sm:hover:rotate-0 sm:hover:translate-y-10"
                 >
                   <Mail className="h-4 w-4 shrink-0 text-brand-terracotta sm:h-5 sm:w-5" />
                   <div className="min-w-0 w-full sm:mt-5">
                     <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
                       Email
                     </p>
-                    <p className="mt-1 break-all text-xs font-semibold text-brand-charcoal group-hover:text-brand-terracotta sm:text-[13px]">
-                      {storeSettings.supportEmail}
+                    <p className="mt-1 flex flex-wrap text-xs font-semibold leading-snug text-brand-charcoal group-hover:text-brand-terracotta sm:text-[11.5px] lg:text-[12px] xl:text-[12.5px]">
+                      <span>{emailLocal}</span>
+                      {emailDomain && <span>{emailDomain}</span>}
                     </p>
                   </div>
                 </a>

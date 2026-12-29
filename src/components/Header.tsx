@@ -35,6 +35,16 @@ export function Header() {
   const [megaOpen, setMegaOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  const handleLogoClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+      return;
+    }
+    e.preventDefault();
+    setMegaOpen(false);
+    setMobileOpen(false);
+    window.location.assign('/');
+  };
+
   useEffect(() => {
     setMegaOpen(false);
     setMobileOpen(false);
@@ -131,6 +141,7 @@ export function Header() {
 
           <Link
             href="/"
+            onClick={handleLogoClick}
             aria-label="Pristine Fashion Closet Home"
             className="flex items-center justify-center"
           >
@@ -171,7 +182,12 @@ export function Header() {
 
         {/* Desktop Header (lg+): Preserved Luxury Retail Navigation */}
         <div className="mx-auto hidden h-[82px] max-w-container items-center justify-between gap-4 px-10 lg:flex">
-          <Link href="/" aria-label="Pristine Fashion Closet Home" className="shrink-0">
+          <Link
+            href="/"
+            onClick={handleLogoClick}
+            aria-label="Pristine Fashion Closet Home"
+            className="shrink-0"
+          >
             <BrandLogo variant="navbar" />
           </Link>
 

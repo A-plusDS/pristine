@@ -12,6 +12,7 @@ interface ScrollRevealProps {
   threshold?: number;
   bidirectional?: boolean;
   className?: string;
+  revealClassName?: string;
 }
 
 const HIDDEN_TRANSFORMS: Record<RevealDirection, string> = {
@@ -30,6 +31,7 @@ export function ScrollReveal({
   threshold = 0.08,
   bidirectional = true,
   className = '',
+  revealClassName,
 }: ScrollRevealProps) {
   const ref = useRef<HTMLDivElement | null>(null);
   const [visible, setVisible] = useState(false);
@@ -71,6 +73,28 @@ export function ScrollReveal({
     observer.observe(node);
     return () => observer.disconnect();
   }, [bidirectional, threshold]);
+
+  if (revealClassName) {
+    return (
+      <div
+        ref={ref}
+        className={`scroll-reveal ${className} ${visible ? revealClassName : ''}`}
+        style={
+          visible
+            ? {
+                animationDelay: `${delayMs}ms`,
+                willChange: 'opacity, transform',
+              }
+            : {
+                opacity: 0,
+                willChange: 'opacity, transform',
+              }
+        }
+      >
+        {children}
+      </div>
+    );
+  }
 
   return (
     <div

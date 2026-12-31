@@ -122,6 +122,7 @@ export function ProductEditorModal({
   const [uploadingVideo, setUploadingVideo] = useState(false);
   const [videoUploadError, setVideoUploadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const initialCategoryObj = categoryList.find(
     (c) => c.slug === (initialProduct?.categorySlug ?? categoryList[0]?.slug ?? 'sets-coords')
@@ -139,11 +140,15 @@ export function ProductEditorModal({
   const [quickFeedback, setQuickFeedback] = useState<string | null>(null);
   const [activeRowColorMenu, setActiveRowColorMenu] = useState<number | null>(null);
 
+  const [defaultSkuSeed] = useState(() =>
+    Math.random().toString(36).slice(2, 6).toUpperCase()
+  );
+
   const [variants, setVariants] = useState<ProductVariant[]>(
     initialProduct?.variants ?? [
       {
         id: `v-${Date.now()}-m`,
-        sku: `PRF-NEW-M`,
+        sku: `PRF-${defaultSkuSeed}-TER-M`,
         size: 'M',
         colorName: 'Terracotta',
         colorHex: '#C05621',
@@ -153,7 +158,7 @@ export function ProductEditorModal({
       },
       {
         id: `v-${Date.now()}-l`,
-        sku: `PRF-NEW-L`,
+        sku: `PRF-${defaultSkuSeed}-TER-L`,
         size: 'L',
         colorName: 'Terracotta',
         colorHex: '#C05621',
@@ -441,22 +446,40 @@ export function ProductEditorModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitError(null);
     if (!title.trim() || saving) return;
     if (!brandId) {
-      setBrandError('Please select or create a brand for this product.');
+      const msg = 'Please select or create a brand for this product.';
+      setBrandError(msg);
+      setSubmitError(msg);
       return;
     }
     if (images.length === 0 || !images.some((img) => img.url.trim())) {
-      setUploadError('Please upload at least one product image before saving.');
+      const msg = 'Please upload at least one product image before saving.';
+      setUploadError(msg);
+      setSubmitError(msg);
       return;
     }
 
-    const slug =
-      initialProduct?.slug ??
-      `${title
+    const seenPairs = new Set<string>();
+    for (const v of variants) {
+      const pairKey = `${v.colorName.trim().toLowerCase()}::${v.size.trim().toLowerCase()}`;
+      if (seenPairs.has(pairKey)) {
+        const msg = `Duplicate variant (${v.colorName} / ${v.size}). Remove or change one before saving.`;
+        setQuickFeedback(msg);
+        setSubmitError(msg);
+        return;
+      }
+      seenPairs.add(pairKey);
+    }
+
+    const titleSlug =
+      title
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
-        .replace(/(^-|-$)/g, '')}-${Date.now().toString().slice(-3)}`;
+        .replace(/(^-|-$)/g, '') || 'product';
+    const slug =
+      initialProduct?.slug ?? `${titleSlug}-${Date.now().toString(36).slice(-4)}`;
 
     const parsedSale = salePrice.trim() ? Number(salePrice) : undefined;
 
@@ -1474,6 +1497,12 @@ export function ProductEditorModal({
               ))}
             </div>
           </div>
+
+          {submitError && (
+            <div className="rounded-sm border border-status-error/30 bg-status-error-bg px-3.5 py-2.5 text-xs font-medium text-status-error">
+              {submitError}
+            </div>
+          )}
 
           <div className="flex items-center justify-end gap-3 border-t border-border-subtle pt-4">
             <button

@@ -85,127 +85,178 @@ export async function POST(request: NextRequest) {
     }
 
     const input = parsed.data;
-    const [category, dbCollections] = await Promise.all([
+    const [category, brand, dbCollections] = await Promise.all([
       prisma.category.findUnique({ where: { slug: input.categorySlug } }),
+      prisma.brand.findUnique({ where: { id: input.brandId } }),
       prisma.collection.findMany({ where: { slug: { in: input.collections } } }),
     ]);
 
     if (!category) {
       return NextResponse.json({ ok: false, error: 'Invalid category.' }, { status: 400 });
     }
+    if (!brand) {
+      return NextResponse.json({ ok: false, error: 'Invalid brand selected.' }, { status: 400 });
+    }
+
+    // Reject duplicate (size, colorName) combinations within the same product up front
+    const seenVariantPairs = new Set<string>();
+    for (const v of input.variants) {
+      const pairKey = `${v.size.trim().toLowerCase()}::${v.colorName.trim().toLowerCase()}`;
+      if (seenVariantPairs.has(pairKey)) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error: `Duplicate variant: ${v.colorName} (${v.size}). Remove or merge duplicate rows.`,
+          },
+          { status: 400 }
+        );
+      }
+      seenVariantPairs.add(pairKey);
+    }
 
     const saved = await prisma.$transaction(async (tx) => {
-      if (input.id) {
-        const existing = await tx.product.findUnique({ where: { id: input.id } });
-        if (existing) {
-          await tx.productCollectionMap.deleteMany({ where: { productId: existing.id } });
-          await tx.productImage.deleteMany({ where: { productId: existing.id } });
+      const existingProduct = input.id
+        ? await tx.product.findUnique({ where: { id: input.id } })
+        : null;
 
-          const existingVariants = await tx.productVariant.findMany({
-            where: { productId: existing.id },
-          });
-          const incomingIds = new Set(
-            input.variants.map((v) => v.id).filter((id): id is string => Boolean(id))
-          );
+      // Ensure unique SKUs across both the payload and other products in the database
+      const collidingSkus = await tx.productVariant.findMany({
+        where: {
+          ...(existingProduct ? { productId: { not: existingProduct.id } } : {}),
+        },
+        select: { sku: true },
+      });
+      const takenSkus = new Set(collidingSkus.map((r) => r.sku.toUpperCase()));
+      const normalizedVariants = input.variants.map((v) => {
+        const rawSku = v.sku.trim();
+        let candidate = rawSku;
+        let suffix = 2;
+        while (takenSkus.has(candidate.toUpperCase())) {
+          candidate = `${rawSku.slice(0, 90)}-${suffix}`;
+          suffix += 1;
+        }
+        takenSkus.add(candidate.toUpperCase());
+        return { ...v, sku: candidate };
+      });
 
-          // Deactivate removed variants safely if referenced by orders, delete if unreferenced
-          for (const ev of existingVariants) {
-            if (!incomingIds.has(ev.id)) {
-              const orderRefCount = await tx.orderItem.count({ where: { variantId: ev.id } });
-              if (orderRefCount > 0) {
-                await tx.productVariant.update({
-                  where: { id: ev.id },
-                  data: { isActive: false },
-                });
-              } else {
-                await tx.productVariant.delete({ where: { id: ev.id } });
-              }
-            }
-          }
+      if (existingProduct) {
+        await tx.productCollectionMap.deleteMany({ where: { productId: existingProduct.id } });
+        await tx.productImage.deleteMany({ where: { productId: existingProduct.id } });
 
-          for (const v of input.variants) {
-            if (v.id && existingVariants.some((ev) => ev.id === v.id)) {
+        const existingVariants = await tx.productVariant.findMany({
+          where: { productId: existingProduct.id },
+        });
+        const incomingIds = new Set(
+          normalizedVariants.map((v) => v.id).filter((id): id is string => Boolean(id))
+        );
+
+        // Deactivate removed variants safely if referenced by orders, delete if unreferenced
+        for (const ev of existingVariants) {
+          if (!incomingIds.has(ev.id)) {
+            const orderRefCount = await tx.orderItem.count({ where: { variantId: ev.id } });
+            if (orderRefCount > 0) {
               await tx.productVariant.update({
-                where: { id: v.id },
-                data: {
-                  sku: v.sku,
-                  barcode: v.barcode ?? null,
-                  size: v.size,
-                  colorName: v.colorName,
-                  colorHex: v.colorHex,
-                  priceOverride:
-                    v.priceOverride && v.priceOverride > 0
-                      ? new Prisma.Decimal(v.priceOverride)
-                      : null,
-                  stockQuantity: v.stockQuantity,
-                  lowStockThreshold: v.lowStockThreshold,
-                  isActive: v.isActive,
-                },
+                where: { id: ev.id },
+                data: { isActive: false },
               });
             } else {
-              await tx.productVariant.create({
-                data: {
-                  productId: existing.id,
-                  sku: v.sku,
-                  barcode: v.barcode ?? null,
-                  size: v.size,
-                  colorName: v.colorName,
-                  colorHex: v.colorHex,
-                  priceOverride:
-                    v.priceOverride && v.priceOverride > 0
-                      ? new Prisma.Decimal(v.priceOverride)
-                      : null,
-                  stockQuantity: v.stockQuantity,
-                  lowStockThreshold: v.lowStockThreshold,
-                  isActive: v.isActive,
-                },
-              });
+              await tx.productVariant.delete({ where: { id: ev.id } });
             }
           }
-
-          return tx.product.update({
-            where: { id: existing.id },
-            data: {
-              title: input.title,
-              brandId: input.brandId,
-              categoryId: category.id,
-              subCategory: input.subCategory,
-              description: input.description,
-              detailsMaterial: input.detailsMaterial,
-              careInstructions: input.careInstructions,
-              tags: input.tags,
-              basePrice: new Prisma.Decimal(input.basePrice),
-              salePrice:
-                input.salePrice && input.salePrice > 0
-                  ? new Prisma.Decimal(input.salePrice)
-                  : null,
-              isPriceVisible: input.isPriceVisible,
-              isPublished: input.isPublished,
-              isFeatured: input.isFeatured,
-              badge: input.badge || null,
-              hasDemoVideo: Boolean(input.hasDemoVideo),
-              videoCaption: input.videoCaption || null,
-              videoUrl: input.videoUrl || null,
-              images: {
-                create: input.images.map((img, idx) => ({
-                  imageUrl: img.url,
-                  altText: img.alt || input.title,
-                  colorName: img.colorName || null,
-                  displayOrder: idx,
-                  isPrimary: Boolean(img.isPrimary ?? idx === 0),
-                })),
-              },
-              collections: {
-                create: dbCollections.map((c) => ({ collectionId: c.id })),
-              },
-            },
-          });
         }
+
+        for (const v of normalizedVariants) {
+          if (v.id && existingVariants.some((ev) => ev.id === v.id)) {
+            await tx.productVariant.update({
+              where: { id: v.id },
+              data: {
+                sku: v.sku,
+                barcode: v.barcode ?? null,
+                size: v.size,
+                colorName: v.colorName,
+                colorHex: v.colorHex,
+                priceOverride:
+                  v.priceOverride && v.priceOverride > 0
+                    ? new Prisma.Decimal(v.priceOverride)
+                    : null,
+                stockQuantity: v.stockQuantity,
+                lowStockThreshold: v.lowStockThreshold,
+                isActive: v.isActive,
+              },
+            });
+          } else {
+            await tx.productVariant.create({
+              data: {
+                productId: existingProduct.id,
+                sku: v.sku,
+                barcode: v.barcode ?? null,
+                size: v.size,
+                colorName: v.colorName,
+                colorHex: v.colorHex,
+                priceOverride:
+                  v.priceOverride && v.priceOverride > 0
+                    ? new Prisma.Decimal(v.priceOverride)
+                    : null,
+                stockQuantity: v.stockQuantity,
+                lowStockThreshold: v.lowStockThreshold,
+                isActive: v.isActive,
+              },
+            });
+          }
+        }
+
+        return tx.product.update({
+          where: { id: existingProduct.id },
+          data: {
+            title: input.title,
+            brandId: input.brandId,
+            categoryId: category.id,
+            subCategory: input.subCategory,
+            description: input.description,
+            detailsMaterial: input.detailsMaterial,
+            careInstructions: input.careInstructions,
+            tags: input.tags,
+            basePrice: new Prisma.Decimal(input.basePrice),
+            salePrice:
+              input.salePrice && input.salePrice > 0
+                ? new Prisma.Decimal(input.salePrice)
+                : null,
+            isPriceVisible: input.isPriceVisible,
+            isPublished: input.isPublished,
+            isFeatured: input.isFeatured,
+            badge: input.badge || null,
+            hasDemoVideo: Boolean(input.hasDemoVideo),
+            videoCaption: input.videoCaption || null,
+            videoUrl: input.videoUrl || null,
+            images: {
+              create: input.images.map((img, idx) => ({
+                imageUrl: img.url,
+                altText: img.alt || input.title,
+                colorName: img.colorName || null,
+                displayOrder: idx,
+                isPrimary: Boolean(img.isPrimary ?? idx === 0),
+              })),
+            },
+            collections: {
+              create: dbCollections.map((c) => ({ collectionId: c.id })),
+            },
+          },
+        });
+      }
+
+      // Ensure unique product slug on creation
+      let uniqueSlug = input.slug;
+      let slugCheck = await tx.product.findUnique({ where: { slug: uniqueSlug }, select: { id: true } });
+      let slugCounter = 2;
+      while (slugCheck) {
+        uniqueSlug = `${input.slug.slice(0, 260)}-${slugCounter}`;
+        slugCounter += 1;
+        slugCheck = await tx.product.findUnique({ where: { slug: uniqueSlug }, select: { id: true } });
       }
 
       return tx.product.create({
         data: {
-          slug: input.slug,
+          slug: uniqueSlug,
           title: input.title,
           brandId: input.brandId,
           categoryId: category.id,
@@ -236,7 +287,7 @@ export async function POST(request: NextRequest) {
             })),
           },
           variants: {
-            create: input.variants.map((v) => ({
+            create: normalizedVariants.map((v) => ({
               sku: v.sku,
               barcode: v.barcode ?? null,
               size: v.size,
@@ -267,6 +318,21 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true, id: saved.id, slug: saved.slug });
   } catch (err) {
     console.error('[Admin Products POST] Error:', err);
+    if (err instanceof Prisma.PrismaClientKnownRequestError) {
+      if (err.code === 'P2002') {
+        const target = Array.isArray(err.meta?.target) ? err.meta.target.join(', ') : String(err.meta?.target ?? 'field');
+        return NextResponse.json(
+          { ok: false, error: `A product or variant with this ${target} already exists.` },
+          { status: 400 }
+        );
+      }
+      if (err.code === 'P2003') {
+        return NextResponse.json(
+          { ok: false, error: 'Referenced brand or category no longer exists.' },
+          { status: 400 }
+        );
+      }
+    }
     return NextResponse.json({ ok: false, error: 'Failed to save product.' }, { status: 500 });
   }
 }
